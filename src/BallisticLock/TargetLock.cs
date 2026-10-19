@@ -66,7 +66,8 @@ internal static class TargetLock
         Character unlisted = FindBest(p, anyWild: true);
         if (unlisted == null)
         {
-            p.Message(MessageHud.MessageType.Center, "Lock-on: sin objetivo");
+            float reach = Mathf.Min(WeaponRange(p), Plugin.MaxRange.Value);
+            p.Message(MessageHud.MessageType.Center, $"Lock-on: sin objetivo (alcance {reach:0} m)");
             return;
         }
         string prefab = Utils.GetPrefabName(unlisted.gameObject);
@@ -97,7 +98,7 @@ internal static class TargetLock
         Vector3 origin = cam.transform.position;
         Vector3 forward = Flat(cam.transform.forward);
         float minDot = Mathf.Cos(Plugin.SwitchAngle.Value * Mathf.Deg2Rad);
-        float range = Plugin.MaxRange.Value;
+        float weaponRange = WeaponRange(p);
 
         _candidates.Clear();
         _candidateChars.Clear();
@@ -105,7 +106,7 @@ internal static class TargetLock
         {
             if (c == Target || !Lockable(c, p))
                 continue;
-            if (Vector3.Distance(p.transform.position, c.transform.position) > range)
+            if (!InLockRange(p, c, weaponRange))
                 continue;
             Vector3 to = c.GetCenterPoint() - origin;
             if (Vector3.Dot(cam.transform.forward, to.normalized) < minDot || !InSight(origin, c))
@@ -172,7 +173,7 @@ internal static class TargetLock
         Vector3 origin = cam.transform.position;
         Vector3 forward = cam.transform.forward;
         float minDot = Mathf.Cos(Plugin.LockAngle.Value * Mathf.Deg2Rad);
-        float range = Plugin.MaxRange.Value;
+        float weaponRange = WeaponRange(p);
 
         Character best = null;
         float bestScore = float.MinValue;
@@ -181,13 +182,13 @@ internal static class TargetLock
             if (!(anyWild ? Wild(c, p) : Lockable(c, p)))
                 continue;
             float dist = Vector3.Distance(p.transform.position, c.transform.position);
-            if (dist > range)
+            if (!InLockRange(p, c, weaponRange))
                 continue;
             float dot = Vector3.Dot(forward, (c.GetCenterPoint() - origin).normalized);
             if (dot < minDot)
                 continue;
             // Prefer what is under the crosshair; distance only breaks near ties.
-            float score = dot - 0.1f * dist / range;
+            float score = dot - 0.1f * dist / Plugin.MaxRange.Value;
             if (score <= bestScore || !InSight(origin, c))
                 continue;
             best = c;
@@ -202,8 +203,26 @@ internal static class TargetLock
     private static bool Lockable(Character c, Player p) =>
         Wild(c, p) && (_allowed.Contains("*") || _allowed.Contains(Utils.GetPrefabName(c.gameObject)));
 
+    /// <summary>
+    /// Lock distance for c: the weapon's reach, cut by fog, darkness and the MaxRange cap.
+    /// </summary>
+    private static bool InLockRange(Player p, Character c, float weaponRange)
+    {
+        float range = Visibility.Range(c, Mathf.Min(weaponRange, Plugin.MaxRange.Value));
+        return Vector3.Distance(p.transform.position, c.transform.position) <= range;
+    }
+
+    /// <summary>Effective range of the ranged weapon in hand, or MeleeRange for anything else.</summary>
+    internal static float WeaponRange(Player p)
+    {
+        WeaponProfile w = WeaponProfile.ForEquipped(p);
+        return w != null ? w.EffectiveRange(p, Plugin.MaxSpreadMeters.Value) : Plugin.MeleeRange.Value;
+    }
+
     private static bool InSight(Vector3 from, Character c)
     {
+        if (!Visibility.ThroughWeather(from, c, Vector3.Distance(from, c.GetCenterPoint())))
+            return false;
         if (_sightMask == 0)
             _sightMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
         return !Physics.Linecast(from, c.GetCenterPoint(), _sightMask, QueryTriggerInteraction.Ignore);

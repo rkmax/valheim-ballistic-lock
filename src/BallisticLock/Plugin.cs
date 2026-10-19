@@ -22,6 +22,11 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<KeyCode> PrevTargetKey;
     internal static ConfigEntry<string> Targets;
     internal static ConfigEntry<float> MaxRange;
+    internal static ConfigEntry<float> MeleeRange;
+    internal static ConfigEntry<float> MaxSpreadMeters;
+    internal static ConfigEntry<bool> WeatherLimits;
+    internal static ConfigEntry<float> DarkRangeFactor;
+    internal static ConfigEntry<float> MistRange;
     internal static ConfigEntry<float> LockAngle;
     internal static ConfigEntry<float> SwitchAngle;
     internal static ConfigEntry<float> SwitchRadius;
@@ -50,8 +55,27 @@ public class Plugin : BaseUnityPlugin
             "*",
             "Comma separated prefab names that can be locked, or * for any wild creature. Anything else is ignored. " +
             "Pressing ToggleKey on an unlisted creature shows its prefab name.");
-        MaxRange = Config.Bind("Lock", "MaxRange", 60f,
-            new ConfigDescription("Farthest lock distance in metres.", new AcceptableValueRange<float>(5f, 150f)));
+        MaxRange = Config.Bind("Lock", "MaxRange", 150f,
+            new ConfigDescription("Hard cap on the lock distance in metres. Below it, the distance follows the " +
+                "weapon in your hands (see MaxSpreadMeters, MeleeRange) and what you can see (fog, darkness, mist).",
+                new AcceptableValueRange<float>(5f, 300f)));
+        MeleeRange = Config.Bind("Lock", "MeleeRange", 40f,
+            new ConfigDescription("Lock distance with melee weapons, tools or empty hands.",
+                new AcceptableValueRange<float>(5f, 150f)));
+        MaxSpreadMeters = Config.Bind("Lock", "MaxSpreadMeters", 1f,
+            new ConfigDescription("With a ranged weapon, the lock distance stops where its full-draw shot lands, " +
+                "or where the weapon's random spread reaches this many metres, whichever is closer.",
+                new AcceptableValueRange<float>(0.2f, 10f)));
+        WeatherLimits = Config.Bind("Lock", "WeatherLimits", true,
+            "Fog and Mistlands mist hide creatures: they cannot be locked, and a locked one stays hidden until " +
+            "LostSightSeconds release the lock.");
+        DarkRangeFactor = Config.Bind("Lock", "DarkRangeFactor", 0.4f,
+            new ConfigDescription("A creature in full darkness can be locked only within this share of the lock " +
+                "distance. Light on it (daylight, moon, fires, torches) brings it back. 1 turns it off.",
+                new AcceptableValueRange<float>(0.1f, 1f)));
+        MistRange = Config.Bind("Lock", "MistRange", 30f,
+            new ConfigDescription("In the Mistlands, creatures farther than this behind mist count as hidden.",
+                new AcceptableValueRange<float>(5f, 100f)));
         LockAngle = Config.Bind("Lock", "LockAngle", 30f,
             new ConfigDescription("How far from the screen centre, in degrees, a creature can be when locking.",
                 new AcceptableValueRange<float>(5f, 90f)));
