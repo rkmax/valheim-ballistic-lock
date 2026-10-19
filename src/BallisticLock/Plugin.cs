@@ -102,7 +102,7 @@ public class Plugin : BaseUnityPlugin
             "yellow (draw further) or red (out of range).");
         ShowShotInfo = Config.Bind("Marker", "ShowShotInfo", true,
             "With a ranged weapon, shows distance, flight time, spread, draw needed and the weapon beside the marker.");
-        MarkerSize = Config.Bind("Marker", "MarkerSize", 22f,
+        MarkerSize = Config.Bind("Marker", "MarkerSize", 28f,
             new ConfigDescription("Size of the marker in pixels at 1080p; follows the game's GUI scale.", new AcceptableValueRange<float>(8f, 80f)));
 
         ResumeDelay = Config.Bind("Camera", "ResumeDelay", 1.5f,

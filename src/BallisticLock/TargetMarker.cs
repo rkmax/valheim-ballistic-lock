@@ -8,15 +8,15 @@ using UnityEngine.UI;
 namespace BallisticLock;
 
 /// <summary>
-/// A downward chevron above the locked creature, with shot info beside it. It lives on the enemy HUD
+/// A reticle above the locked creature, with shot info beside it. It lives on the enemy HUD
 /// canvas and is placed in EnemyHud.LateUpdate, the same pass that places the health bars, so both
-/// move together. With a ranged weapon the chevron is green when the shot reaches, yellow when it
+/// move together. With a ranged weapon the reticle is green when the shot reaches, yellow when it
 /// needs more draw and red when it cannot reach.
 /// </summary>
 [HarmonyPatch(typeof(EnemyHud), "LateUpdate")]
 internal static class TargetMarker
 {
-    private const int TextureSize = 64;
+    private const int TextureSize = 96;
     private const float LiftPixels = 48f; // Above the top point when the creature has no HUD showing.
     private const float GapPixels = 6f;   // Space between the creature's HUD and the marker.
 
@@ -133,7 +133,7 @@ internal static class TargetMarker
         _rect.SetAsLastSibling();
         _image = go.GetComponent<Image>();
         _image.raycastTarget = false;
-        _image.sprite = Chevron();
+        _image.sprite = ReticleSprite();
         go.SetActive(false);
         CreateText(hud);
         return true;
@@ -160,32 +160,23 @@ internal static class TargetMarker
         go.SetActive(false);
     }
 
-    /// <summary>White downward triangle with a dark rim, tinted by Image.color.</summary>
-    private static Sprite Chevron()
+    /// <summary>The reticle drawn by Reticle, tinted by Image.color.</summary>
+    private static Sprite ReticleSprite()
     {
-        var tex = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false)
+        var tex = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, true)
         {
-            name = "BallisticLock_Chevron",
+            name = "BallisticLock_Reticle",
             wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear,
+            filterMode = FilterMode.Trilinear,
         };
+        // SetPixels32 fills only the top mip level; Apply(true) builds the rest for small marker sizes.
+        // (LoadRawTextureData would expect the whole mip chain.)
+        byte[] raw = Reticle.Draw(TextureSize);
         var pixels = new Color32[TextureSize * TextureSize];
-        const float rim = 5f;
-        float half = TextureSize * 0.5f;
-        for (int y = 0; y < TextureSize; y++)
-        {
-            for (int x = 0; x < TextureSize; x++)
-            {
-                // Triangle with its apex at the bottom centre: |x - half| <= y / 2 (y up from the apex).
-                float py = y + 0.5f, px = Mathf.Abs(x + 0.5f - half);
-                float inside = Mathf.Min(py * 0.5f - px, TextureSize - py) * 0.894f; // distance to the edges
-                byte a = (byte)(Mathf.Clamp01(inside + 0.5f) * 255f);
-                byte v = inside > rim ? (byte)255 : (byte)40;
-                pixels[y * TextureSize + x] = new Color32(v, v, v, a);
-            }
-        }
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i] = new Color32(raw[i * 4], raw[i * 4 + 1], raw[i * 4 + 2], raw[i * 4 + 3]);
         tex.SetPixels32(pixels);
-        tex.Apply();
+        tex.Apply(true);
         return Sprite.Create(tex, new Rect(0, 0, TextureSize, TextureSize), new Vector2(0.5f, 0.5f));
     }
 }
