@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BallisticLock;
 using Xunit;
 
@@ -47,5 +48,24 @@ public class ReachTests
     {
         Assert.InRange(Reach.SpreadLimit(1f, 1f), 57f, 57.5f);
         Assert.True(float.IsPositiveInfinity(Reach.SpreadLimit(0f, 1f)));
+    }
+
+    [Fact]
+    public void Path_of_a_solved_shot_runs_from_the_shooter_to_the_target()
+    {
+        Solver.Solve(35f, 5f, 0f, Dt, Steps, 60f, 2f, out float elevation, out _);
+        var points = new List<(float X, float Y)>();
+
+        Reach.Path(35f, elevation, 5f, 0f, Dt, Steps, 60f, 1f, points);
+
+        Assert.Equal((0f, 0f), points[0]);
+        Assert.Equal(60f, points[^1].X, 3);
+        Assert.InRange(points[^1].Y, 1.95f, 2.05f);
+        // Rises above the straight line to the target, as an arcing shot must.
+        Assert.Contains(points, pt => pt.Y > pt.X / 60f * 2f + 0.5f);
+        // Consecutive points stay close (spacing plus at most one 0.7 m physics step), so straight
+        // raycasts between them follow the arc.
+        for (int i = 1; i < points.Count; i++)
+            Assert.InRange(points[i].X - points[i - 1].X, 0f, 1.75f);
     }
 }

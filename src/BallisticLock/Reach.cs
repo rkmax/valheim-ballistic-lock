@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace BallisticLock;
 
@@ -47,6 +48,49 @@ public static class Reach
     /// <summary>Distance at which the spread reaches maxSpread metres; infinity for a weapon with no spread.</summary>
     public static float SpreadLimit(float accuracyDeg, float maxSpread) =>
         accuracyDeg <= 0.001f ? float.PositiveInfinity : maxSpread / (float)Math.Tan(accuracyDeg * Math.PI / 180.0);
+
+    /// <summary>
+    /// Points along the flight path, as (horizontal distance, height) from the launch point, at least
+    /// <paramref name="spacing"/> metres apart (plus up to one physics step). Starts at (0, 0) and ends exactly at horizontal distance
+    /// <paramref name="untilX"/>, or where the shot's lifetime runs out if it never gets that far.
+    /// </summary>
+    public static void Path(float speed, float elevationDeg, float gravity, float drag, float dt, int maxSteps,
+        float untilX, float spacing, List<(float X, float Y)> points)
+    {
+        points.Clear();
+        double rad = elevationDeg * Math.PI / 180.0;
+        float vx = speed * (float)Math.Cos(rad), vy = speed * (float)Math.Sin(rad), px = 0f, py = 0f;
+        float lastX = 0f, lastY = 0f;
+        points.Add((0f, 0f));
+        for (int i = 0; i < maxSteps; i++)
+        {
+            vy -= gravity * dt;
+            float mag = (float)Math.Sqrt(vx * vx + vy * vy);
+            if (mag > 0f)
+            {
+                float loss = mag * mag * drag * dt;
+                vx -= vx / mag * loss;
+                vy -= vy / mag * loss;
+            }
+            float nx = px + vx * dt, ny = py + vy * dt;
+            if (nx >= untilX)
+            {
+                float f = (untilX - px) / (nx - px);
+                points.Add((untilX, py + (ny - py) * f));
+                return;
+            }
+            px = nx;
+            py = ny;
+            float dx = px - lastX, dy = py - lastY;
+            if (dx * dx + dy * dy >= spacing * spacing)
+            {
+                points.Add((px, py));
+                lastX = px;
+                lastY = py;
+            }
+        }
+        points.Add((px, py));
+    }
 
     private static float LevelDistance(float speed, float elevDeg, float gravity, float drag, float dt, int maxSteps)
     {

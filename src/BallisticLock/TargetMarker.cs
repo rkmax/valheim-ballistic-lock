@@ -11,7 +11,7 @@ namespace BallisticLock;
 /// A reticle above the locked creature, with shot info beside it. It lives on the enemy HUD
 /// canvas and is placed in EnemyHud.LateUpdate, the same pass that places the health bars, so both
 /// move together. With a ranged weapon the reticle is green when the shot reaches, yellow when it
-/// needs more draw and red when it cannot reach.
+/// needs more draw and red when it cannot reach or something blocks the flight path.
 /// </summary>
 [HarmonyPatch(typeof(EnemyHud), "LateUpdate")]
 internal static class TargetMarker
@@ -69,7 +69,7 @@ internal static class TargetMarker
         {
             ShotInfo.State.Reaches => Green,
             ShotInfo.State.NeedsMoreDraw => Yellow,
-            ShotInfo.State.OutOfRange => Red,
+            ShotInfo.State.OutOfRange or ShotInfo.State.Blocked => Red,
             _ => Plugin.MarkerColor.Value,
         };
         if (!_rect.gameObject.activeSelf)

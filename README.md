@@ -8,7 +8,7 @@ A client-side Valheim mod that locks onto a creature and aims your ranged shots 
 - **B** moves the lock to the creature right next to the current one, on its right. It only looks within 15 m of the current target, so it never jumps to a stray creature far away.
 - The camera turns toward the target. Move the mouse and the camera is yours again. Leave the mouse still for 1.5 s and the camera goes back to the target.
 - Bows, crossbows, spear throws, bombs and staffs fire at the angle that lands on the target. The mod also leads a moving target.
-- A reticle above the creature shows the lock. With a ranged weapon it turns green when the shot reaches, yellow when you need to draw further, and red when the target is out of range. Text beside it shows distance, flight time, spread, the draw you need, and your weapon and ammo.
+- A reticle above the creature shows the lock. With a ranged weapon it turns green when the shot reaches, yellow when you need to draw further, and red when the target is out of range or terrain, trees, rocks or buildings block the flight path. Text beside it shows distance, flight time, spread, the draw you need, and your weapon and ammo.
 
 The lock range follows the weapon in your hands. It's the distance a full-draw shot lands, cut short where the weapon's random spread passes 1 m, plus the blast radius for bombs. With the game's own values that's about:
 
