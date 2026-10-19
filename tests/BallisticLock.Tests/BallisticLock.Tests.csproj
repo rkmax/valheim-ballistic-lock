@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="../../src/BallisticLock/Solver.cs" Link="Solver.cs" />
     <Compile Include="../../src/BallisticLock/Neighbor.cs" Link="Neighbor.cs" />
+    <Compile Include="../../src/BallisticLock/Reach.cs" Link="Reach.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
