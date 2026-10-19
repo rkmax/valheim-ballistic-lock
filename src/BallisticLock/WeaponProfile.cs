@@ -21,6 +21,8 @@ internal sealed class WeaponProfile
     public float Gravity { get; private set; }
     public float Drag { get; private set; }
     public int Steps { get; private set; }
+    /// <summary>Blast radius of the projectile (bombs); 0 for a plain hit.</summary>
+    public float ImpactRadius { get; private set; }
     public bool BowDraw => Attack.m_bowDraw;
 
     private float _vel, _velMin, _acc, _accMin;
@@ -58,9 +60,12 @@ internal sealed class WeaponProfile
         }
     }
 
-    /// <summary>Distance up to which a full-draw shot lands and its spread stays within maxSpread metres.</summary>
+    /// <summary>
+    /// Distance up to which a full-draw shot lands and its spread stays within maxSpread metres,
+    /// plus the blast radius for area weapons, which still hit when they land a little off.
+    /// </summary>
     public float EffectiveRange(Humanoid shooter, float maxSpread) =>
-        Mathf.Min(LevelRange, Reach.SpreadLimit(AccuracyAt(1f, shooter), maxSpread));
+        Mathf.Min(LevelRange, Reach.SpreadLimit(AccuracyAt(1f, shooter), maxSpread + ImpactRadius));
 
     public static WeaponProfile Build(Attack atk, ItemDrop.ItemData weapon, ItemDrop.ItemData ammo)
     {
@@ -101,8 +106,36 @@ internal sealed class WeaponProfile
 
         p.Gravity = proj.m_gravity;
         p.Drag = proj.m_drag;
+        p.ImpactRadius = BlastRadius(proj);
         p.Steps = proj.m_ttl > 0f ? Mathf.Min(Mathf.CeilToInt(proj.m_ttl / Dt), MaxSteps) : MaxSteps;
         return p;
+    }
+
+    private static float BlastRadius(Projectile proj)
+    {
+        float r = Mathf.Max(proj.m_aoe, AoeRadius(proj.m_spawnOnHit));
+        if (proj.m_randomSpawnOnHit != null)
+            foreach (GameObject go in proj.m_randomSpawnOnHit)
+                r = Mathf.Max(r, AoeRadius(go));
+        return r;
+    }
+
+    private static float AoeRadius(GameObject go)
+    {
+        if (go == null)
+            return 0f;
+        float r = 0f;
+        foreach (Aoe aoe in go.GetComponentsInChildren<Aoe>(true))
+        {
+            if (aoe.m_useCollider != null)
+            {
+                Vector3 size = Vector3.Scale(aoe.m_useCollider.size, aoe.m_useCollider.transform.lossyScale);
+                r = Mathf.Max(r, Mathf.Max(size.x, size.z) * 0.5f);
+            }
+            else
+                r = Mathf.Max(r, aoe.m_radius);
+        }
+        return r;
     }
 
     /// <summary>Profile of the projectile attack of what the player holds, or null for anything else.</summary>
