@@ -37,6 +37,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> ShowMarker;
     internal static ConfigEntry<Color> MarkerColor;
     internal static ConfigEntry<float> MarkerSize;
+    internal static ConfigEntry<bool> ShowShotInfo;
     internal static ConfigEntry<bool> LeadMovingTargets;
     internal static ConfigEntry<bool> DebugLog;
 
@@ -97,7 +98,10 @@ public class Plugin : BaseUnityPlugin
         ShowMarker = Config.Bind("Marker", "ShowMarker", true,
             "Shows a marker above the locked creature.");
         MarkerColor = Config.Bind("Marker", "MarkerColor", new Color(1f, 0.45f, 0.1f, 0.95f),
-            "Colour of the marker.");
+            "Colour of the marker without a ranged weapon. With one it turns green (the shot reaches), " +
+            "yellow (draw further) or red (out of range).");
+        ShowShotInfo = Config.Bind("Marker", "ShowShotInfo", true,
+            "With a ranged weapon, shows distance, flight time, spread, draw needed and the weapon beside the marker.");
         MarkerSize = Config.Bind("Marker", "MarkerSize", 22f,
             new ConfigDescription("Size of the marker in pixels at 1080p; follows the game's GUI scale.", new AcceptableValueRange<float>(8f, 80f)));
 
