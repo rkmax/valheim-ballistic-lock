@@ -8,6 +8,7 @@ A client-side Valheim mod that locks onto a creature and aims your ranged shots 
 - **B** moves the lock to the creature right next to the current one, on its right. It only looks within 15 m of the current target, so it never jumps to a stray creature far away.
 - The camera turns toward the target. Move the mouse and the camera is yours again. Leave the mouse still for 1.5 s and the camera goes back to the target.
 - Bows, crossbows, spear throws, bombs and staffs fire at the angle that lands on the target. The mod also leads a moving target.
+- On creatures with weak spots, such as a troll's head, the shot goes to the spot that takes the most damage from your weapon and ammo, when it's in view and the path to it is clear. The text shows the spot and its damage gain.
 - A reticle above the creature shows the lock. With a ranged weapon it turns green when the shot reaches, yellow when you need to draw further, and red when the target is out of range or terrain, trees, rocks or buildings block the flight path. Text beside it shows distance, flight time, spread, the draw you need, and your weapon and ammo.
 
 The lock range follows the weapon in your hands. It's the distance a full-draw shot lands, cut short where the weapon's random spread passes 1 m, plus the blast radius for bombs. With the game's own values that's about:
@@ -29,6 +30,8 @@ The solver uses the same physics as the game (`Attack.FireProjectileBurst`, `Pro
 - weapon speed plus ammo speed, scaled by the draw curve
 - gravity and quadratic drag, stepped at the game's fixed timestep
 - the weapon's `m_launchAngle`, pre-compensated
+
+Weak spots are ranked with the game's own damage code: weapon plus ammo damage goes through `HitData.ApplyResistance` with the body's and each spot's modifiers, the same way `Character.ApplyDamage` handles a hit.
 
 The solver picks the flattest arc that hits. It doesn't correct for the random spread the game adds to every shot, so a basic bow still misses by up to 1 m at 57 m.
 
@@ -59,6 +62,7 @@ The mod writes its config on first launch to `BepInEx/config/rkmax.ballisticlock
 | `DarkRangeFactor` | 0.4 | Share of the lock distance left in full darkness |
 | `ResumeDelay` | 1.5 | Seconds without mouse movement before the camera returns to the target |
 | `LeadMovingTargets` | true | Aims ahead of a moving target |
+| `AimWeakSpots` | true | Aims at the creature's best weak spot instead of its centre |
 | `ShowMarker` / `ShowShotInfo` | true | Reticle and shot text |
 | `DebugLog` | false | Logs every aimed shot: speed, draw, elevation and flight time |
 
@@ -70,4 +74,4 @@ Pressing the lock key on a creature that isn't in `Targets` shows its prefab nam
 dotnet test tests/BallisticLock.Tests
 ```
 
-The tests cover the code that runs without Unity: the solver, reach and draw math, and target switching. Every shot test flies the projectile through the game's integrator and checks that it passes within 5 cm of the target.
+The tests cover the code that runs without Unity: the solver, reach and draw math, flight paths, target switching and weak spot ranking. Every shot test flies the projectile through the game's integrator and checks that it passes within 5 cm of the target.

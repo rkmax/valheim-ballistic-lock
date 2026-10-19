@@ -39,6 +39,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<float> MarkerSize;
     internal static ConfigEntry<bool> ShowShotInfo;
     internal static ConfigEntry<bool> LeadMovingTargets;
+    internal static ConfigEntry<bool> AimWeakSpots;
     internal static ConfigEntry<bool> DebugLog;
 
     private void Awake()
@@ -112,6 +113,9 @@ public class Plugin : BaseUnityPlugin
 
         LeadMovingTargets = Config.Bind("Aim", "LeadMovingTargets", true,
             "Aim where a moving target will be when the shot arrives.");
+        AimWeakSpots = Config.Bind("Aim", "AimWeakSpots", true,
+            "Aim at the creature's weak spot that takes the most damage from the weapon and ammo in hand " +
+            "(for example a troll's head), when it is in view and the flight path is clear. Else the centre.");
         DebugLog = Config.Bind("Debug", "DebugLog", false,
             "Logs every aimed shot: speed, gravity, drag, draw, elevation and flight time.");
 
