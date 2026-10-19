@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace BallisticLock;
+
+internal static class TargetLock
+{
+    private const float BreakRangeFactor = 1.2f;
+
+    private static readonly Func<Player, bool> TakeInput =
+        AccessTools.MethodDelegate<Func<Player, bool>>(AccessTools.Method(typeof(Player), "TakeInput"));
+
+    private static readonly HashSet<string> _allowed = new(StringComparer.OrdinalIgnoreCase);
+    private static string _allowedRaw;
+    private static int _sightMask;
+    private static float _lastSeen;
+    private static readonly List<Candidate> _candidates = new();
+    private static readonly List<Character> _candidateChars = new();
+
+    internal static Character Target { get; private set; }
+
+    internal static void Tick(Player p)
+    {
+        if (p == null || p.IsDead())
+        {
+            Target = null;
+            return;
+        }
+
+        if (Target != null && !Keep(p, out string reason))
+            Release(p, reason);
+
+        if (!TakeInput(p))
+            return;
+        if (ZInput.GetKeyDown(Plugin.ToggleKey.Value, false))
+        {
+            Plugin.ReloadIfEdited();
+            if (Target != null)
+                Release(p, "Lock-on desactivado");
+            else
+                Acquire(p);
+        }
+        else if (Target != null)
+        {
+            if (Pressed(Plugin.NextTargetKey.Value))
+                Cycle(p, 1);
+            else if (Pressed(Plugin.PrevTargetKey.Value))
+                Cycle(p, -1);
+        }
+    }
+
+    private static bool Pressed(KeyCode key) => key != KeyCode.None && ZInput.GetKeyDown(key, false);
+
+    private static void Acquire(Player p)
+    {
+        Character best = FindBest(p, anyWild: false);
+        if (best != null)
+        {
+            Set(p, best);
+            return;
+        }
+
+        // Say why nothing locked when a creature is in view but missing from Targets.
+        Character unlisted = FindBest(p, anyWild: true);
+        if (unlisted == null)
+        {
+            p.Message(MessageHud.MessageType.Center, "Lock-on: sin objetivo");
+            return;
+        }
+        string prefab = Utils.GetPrefabName(unlisted.gameObject);
+        p.Message(MessageHud.MessageType.Center,
+            $"Lock-on: {Localization.instance.Localize(unlisted.m_name)} no está en Targets ({prefab})");
+        Plugin.Log.LogInfo($"Not in Targets: {prefab}");
+    }
+
+    private static void Set(Player p, Character c)
+    {
+        Target = c;
+        _lastSeen = Time.time;
+        CameraFollow.Reset();
+        p.Message(MessageHud.MessageType.Center, "Lock-on: " + Localization.instance.Localize(c.m_name));
+    }
+
+    /// <summary>
+    /// Moves the lock to the creature next to the current one, on its right (dir 1) or left (dir -1).
+    /// See Neighbor.Pick for how "next to" is decided.
+    /// </summary>
+    private static void Cycle(Player p, int dir)
+    {
+        GameCamera cam = GameCamera.instance;
+        if (cam == null)
+            return;
+
+        RefreshAllowed();
+        Vector3 origin = cam.transform.position;
+        Vector3 forward = Flat(cam.transform.forward);
+        float minDot = Mathf.Cos(Plugin.SwitchAngle.Value * Mathf.Deg2Rad);
+        float range = Plugin.MaxRange.Value;
+
+        _candidates.Clear();
+        _candidateChars.Clear();
+        foreach (Character c in Character.GetAllCharacters())
+        {
+            if (c == Target || !Lockable(c, p))
+                continue;
+            if (Vector3.Distance(p.transform.position, c.transform.position) > range)
+                continue;
+            Vector3 to = c.GetCenterPoint() - origin;
+            if (Vector3.Dot(cam.transform.forward, to.normalized) < minDot || !InSight(origin, c))
+                continue;
+            _candidates.Add(ToCandidate(c.GetCenterPoint(), origin, forward));
+            _candidateChars.Add(c);
+        }
+
+        Candidate current = ToCandidate(Target.GetCenterPoint(), origin, forward);
+        int pick = Neighbor.Pick(current, _candidates, dir, Plugin.SwitchRadius.Value);
+        Character chosen = pick >= 0 ? _candidateChars[pick] : null;
+        _candidateChars.Clear();
+
+        if (chosen == null)
+            p.Message(MessageHud.MessageType.Center, "Lock-on: no hay otro objetivo cerca");
+        else
+            Set(p, chosen);
+    }
+
+    private static Candidate ToCandidate(Vector3 point, Vector3 origin, Vector3 forward) =>
+        new(Vector3.SignedAngle(forward, Flat(point - origin), Vector3.up), point.x, point.y, point.z);
+
+    private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+    private static void Release(Player p, string message)
+    {
+        Target = null;
+        p.Message(MessageHud.MessageType.Center, message);
+    }
+
+    private static bool Keep(Player p, out string reason)
+    {
+        reason = null;
+        Character t = Target;
+        if (t == null || t.IsDead())
+        {
+            reason = "Lock-on: objetivo eliminado";
+            return false;
+        }
+        float maxRange = Plugin.MaxRange.Value * BreakRangeFactor;
+        if ((t.transform.position - p.transform.position).sqrMagnitude > maxRange * maxRange)
+        {
+            reason = "Lock-on: objetivo fuera de alcance";
+            return false;
+        }
+        GameCamera cam = GameCamera.instance;
+        if (cam == null || InSight(cam.transform.position, t))
+            _lastSeen = Time.time;
+        else if (Time.time - _lastSeen > Plugin.LostSightSeconds.Value)
+        {
+            reason = "Lock-on: objetivo perdido de vista";
+            return false;
+        }
+        return true;
+    }
+
+    private static Character FindBest(Player p, bool anyWild)
+    {
+        GameCamera cam = GameCamera.instance;
+        if (cam == null)
+            return null;
+
+        RefreshAllowed();
+        Vector3 origin = cam.transform.position;
+        Vector3 forward = cam.transform.forward;
+        float minDot = Mathf.Cos(Plugin.LockAngle.Value * Mathf.Deg2Rad);
+        float range = Plugin.MaxRange.Value;
+
+        Character best = null;
+        float bestScore = float.MinValue;
+        foreach (Character c in Character.GetAllCharacters())
+        {
+            if (!(anyWild ? Wild(c, p) : Lockable(c, p)))
+                continue;
+            float dist = Vector3.Distance(p.transform.position, c.transform.position);
+            if (dist > range)
+                continue;
+            float dot = Vector3.Dot(forward, (c.GetCenterPoint() - origin).normalized);
+            if (dot < minDot)
+                continue;
+            // Prefer what is under the crosshair; distance only breaks near ties.
+            float score = dot - 0.1f * dist / range;
+            if (score <= bestScore || !InSight(origin, c))
+                continue;
+            best = c;
+            bestScore = score;
+        }
+        return best;
+    }
+
+    private static bool Wild(Character c, Player p) =>
+        c != null && c != p && !c.IsDead() && !c.IsPlayer() && !c.IsTamed();
+
+    private static bool Lockable(Character c, Player p) =>
+        Wild(c, p) && (_allowed.Contains("*") || _allowed.Contains(Utils.GetPrefabName(c.gameObject)));
+
+    private static bool InSight(Vector3 from, Character c)
+    {
+        if (_sightMask == 0)
+            _sightMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+        return !Physics.Linecast(from, c.GetCenterPoint(), _sightMask, QueryTriggerInteraction.Ignore);
+    }
+
+    private static void RefreshAllowed()
+    {
+        string raw = Plugin.Targets.Value;
+        if (raw == _allowedRaw)
+            return;
+        _allowedRaw = raw;
+        _allowed.Clear();
+        foreach (string name in (raw ?? "").Split(','))
+        {
+            string trimmed = name.Trim();
+            if (trimmed.Length > 0)
+                _allowed.Add(trimmed);
+        }
+    }
+}
