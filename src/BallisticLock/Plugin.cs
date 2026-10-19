@@ -75,7 +75,7 @@ public class Plugin : BaseUnityPlugin
         MarkerColor = Config.Bind("Marker", "MarkerColor", new Color(1f, 0.45f, 0.1f, 0.95f),
             "Colour of the marker.");
         MarkerSize = Config.Bind("Marker", "MarkerSize", 22f,
-            new ConfigDescription("Size of the marker in pixels at 1080p.", new AcceptableValueRange<float>(8f, 80f)));
+            new ConfigDescription("Size of the marker in pixels at 1080p; follows the game's GUI scale.", new AcceptableValueRange<float>(8f, 80f)));
 
         ResumeDelay = Config.Bind("Camera", "ResumeDelay", 1.5f,
             new ConfigDescription("Seconds without mouse movement before the camera and the ballistic aim " +

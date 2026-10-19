@@ -44,9 +44,11 @@ internal static class TargetMarker
             return;
         }
 
-        float scale = Screen.height / 1080f;
+        // The HUD canvas is already scaled by the game (GuiScaler); sizes are in canvas units and
+        // screen-space offsets are converted with the same factor.
+        float scale = _rect.lossyScale.y;
+        _rect.sizeDelta = new Vector2(Plugin.MarkerSize.Value, Plugin.MarkerSize.Value);
         float size = Plugin.MarkerSize.Value * scale;
-        _rect.sizeDelta = new Vector2(size, size);
         float bottom = HudTop(__instance, target, out float hudTop) ? hudTop + GapPixels * scale : screen.y + LiftPixels * scale;
         _rect.position = new Vector3(screen.x, bottom + size * 0.5f, 0f);
         _image.color = Plugin.MarkerColor.Value;
