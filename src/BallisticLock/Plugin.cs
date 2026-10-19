@@ -29,6 +29,9 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> CameraFollow;
     internal static ConfigEntry<float> CameraSpeed;
     internal static ConfigEntry<float> ResumeDelay;
+    internal static ConfigEntry<bool> ShowMarker;
+    internal static ConfigEntry<Color> MarkerColor;
+    internal static ConfigEntry<float> MarkerSize;
     internal static ConfigEntry<bool> LeadMovingTargets;
     internal static ConfigEntry<bool> DebugLog;
 
@@ -66,6 +69,18 @@ public class Plugin : BaseUnityPlugin
             "The camera turns toward the target while locked. Moving the mouse takes the camera back.");
         CameraSpeed = Config.Bind("Camera", "CameraSpeed", 10f,
             new ConfigDescription("How fast the camera turns toward the target.", new AcceptableValueRange<float>(1f, 50f)));
+
+        ShowMarker = Config.Bind("Marker", "ShowMarker", true,
+            "Shows a marker above the locked creature.");
+        MarkerColor = Config.Bind("Marker", "MarkerColor", new Color(1f, 0.45f, 0.1f, 0.95f),
+            "Colour of the marker.");
+        MarkerSize = Config.Bind("Marker", "MarkerSize", 22f,
+            new ConfigDescription("Size of the marker in pixels at 1080p.", new AcceptableValueRange<float>(8f, 80f)));
+
+        ResumeDelay = Config.Bind("Camera", "ResumeDelay", 1.5f,
+            new ConfigDescription("Seconds without mouse movement before the camera and the ballistic aim " +
+                "go back to the target. While you steer by hand, shots go where you aim.",
+                new AcceptableValueRange<float>(0.2f, 10f)));
 
         LeadMovingTargets = Config.Bind("Aim", "LeadMovingTargets", true,
             "Aim where a moving target will be when the shot arrives.");
