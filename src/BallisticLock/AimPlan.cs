@@ -51,7 +51,7 @@ internal static class AimPlan
                 if (Physics.Linecast(eye, point, SolidMask, QueryTriggerInteraction.Ignore))
                     continue; // Out of view from the camera.
                 Shot s = SolveTo(target, w, speed, origin, point);
-                s.Spot = spot.gameObject.name;
+                s.Spot = SpotLabel(spot.gameObject.name);
                 s.Gain = _damage[i];
                 if (s.Reachable && !s.Blocked)
                     return s;
@@ -160,4 +160,15 @@ internal static class AimPlan
     }
 
     private static Vector3 SpotPoint(WeakSpot spot) => spot.m_collider.bounds.center;
+
+    /// <summary>Player-facing name for the weak spot objects the game has (trolls, Gjall, Seeker Soldier, the Hive).</summary>
+    private static string SpotLabel(string objectName)
+    {
+        string n = objectName.ToLowerInvariant();
+        if (n.Contains("head")) return "cabeza";
+        if (n.Contains("eggs")) return "huevos";
+        if (n.Contains("ass")) return "cola";
+        if (n.Contains("eye")) return "ojo";
+        return objectName;
+    }
 }
