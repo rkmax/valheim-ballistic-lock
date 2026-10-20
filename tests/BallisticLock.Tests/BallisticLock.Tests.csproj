@@ -8,6 +8,7 @@
     <Compile Include="../../src/BallisticLock/Neighbor.cs" Link="Neighbor.cs" />
     <Compile Include="../../src/BallisticLock/Reach.cs" Link="Reach.cs" />
     <Compile Include="../../src/BallisticLock/SpotRanking.cs" Link="SpotRanking.cs" />
+    <Compile Include="../../src/BallisticLock/KillEstimate.cs" Link="KillEstimate.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

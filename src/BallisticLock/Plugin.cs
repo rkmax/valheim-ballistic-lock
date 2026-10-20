@@ -142,5 +142,6 @@ public class Plugin : BaseUnityPlugin
     private void Update()
     {
         TargetLock.Tick(Player.m_localPlayer);
+        HitTracker.Tick(Player.m_localPlayer);
     }
 }

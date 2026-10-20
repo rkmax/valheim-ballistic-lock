@@ -19,11 +19,17 @@ internal static class BallisticAim
     private static readonly AccessTools.FieldRef<Attack, float> AttackDraw =
         AccessTools.FieldRefAccess<Attack, float>("m_attackDrawPercentage");
 
+    /// <summary>Draw of the local player's last shot, for HitTracker.</summary>
+    internal static float LastDraw { get; private set; } = 1f;
+
     private static void Postfix(Attack __instance, ref Vector3 spawnPoint, ref Vector3 aimDir)
     {
         Character target = TargetLock.Target;
         Player player = Player.m_localPlayer;
-        if (target == null || player == null || CameraFollow.Manual || AttackCharacter(__instance) != player)
+        if (player == null || AttackCharacter(__instance) != player)
+            return;
+        LastDraw = AttackDraw(__instance);
+        if (target == null || CameraFollow.Manual)
             return;
         WeaponProfile shot = WeaponProfile.Build(__instance, AttackWeapon(__instance), AttackAmmo(__instance));
         if (shot == null)

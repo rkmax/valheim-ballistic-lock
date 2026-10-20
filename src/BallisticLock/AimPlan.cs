@@ -19,6 +19,7 @@ internal static class AimPlan
         public bool Reachable;
         public bool Blocked;      // Terrain, trees, rocks or buildings cut the flight path.
         public string Spot;       // Weak spot name, or null for the centre.
+        public WeakSpot SpotObject;
         public float Gain;        // Damage on the spot over damage on the body.
     }
 
@@ -52,6 +53,7 @@ internal static class AimPlan
                     continue; // Out of view from the camera.
                 Shot s = SolveTo(target, w, speed, origin, point);
                 s.Spot = SpotLabel(spot.gameObject.name);
+                s.SpotObject = spot;
                 s.Gain = _damage[i];
                 if (s.Reachable && !s.Blocked)
                     return s;
@@ -132,10 +134,7 @@ internal static class AimPlan
         if (target.m_weakSpots == null || target.m_weakSpots.Length == 0)
             return;
 
-        var hit = new HitData();
-        hit.m_damage.Add(w.Weapon.GetDamage());
-        if (w.Ammo != null)
-            hit.m_damage.Add(w.Ammo.GetDamage());
+        HitData hit = BaseHit(w);
         float body = DamageWith(hit, target.GetDamageModifiers());
         if (body <= 0f)
             return;
@@ -150,6 +149,22 @@ internal static class AimPlan
         SpotRanking.Rank(body, _damage, _order);
         for (int i = 0; i < _damage.Count; i++)
             _damage[i] /= body;
+    }
+
+    /// <summary>
+    /// Damage of a full-draw hit on the body (spot null) or on a weak spot, from weapon and ammo damage and
+    /// the target's resistances. Leaves out skill, buffs and armour; DamageCalibration corrects for those.
+    /// </summary>
+    internal static float BaseDamage(Character target, WeaponProfile w, WeakSpot spot) =>
+        DamageWith(BaseHit(w), spot != null ? target.GetDamageModifiers(spot) : target.GetDamageModifiers());
+
+    private static HitData BaseHit(WeaponProfile w)
+    {
+        var hit = new HitData();
+        hit.m_damage.Add(w.Weapon.GetDamage());
+        if (w.Ammo != null)
+            hit.m_damage.Add(w.Ammo.GetDamage());
+        return hit;
     }
 
     private static float DamageWith(HitData hit, HitData.DamageModifiers mods)

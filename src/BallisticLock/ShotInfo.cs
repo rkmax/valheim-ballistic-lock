@@ -64,9 +64,42 @@ internal static class ShotInfo
         string line2 = w.BowDraw && full && Status != State.Blocked ? $"\ntensado {draw * 100f:0}% (mín. {minDraw * 100f:0}%)" : "";
         if (best.Spot != null)
             line2 += $"\npunto débil: {best.Spot} ×{best.Gain:0.0}";
+        line2 += "\n" + Estimate(p, target, w, best);
         string name = Localization.instance.Localize(w.Weapon.m_shared.m_name);
         if (w.Ammo != null)
             name += " · " + Localization.instance.Localize(w.Ammo.m_shared.m_name);
         Text = line1 + line2 + "\n" + name;
+    }
+
+    /// <summary>
+    /// "~3 flechas" at full draw on the aimed point, with sneak attack and stagger bonuses, corrected by
+    /// what earlier hits really did. Marked "(estimado)" until a hit has been measured.
+    /// </summary>
+    private static string Estimate(Player p, Character target, WeaponProfile w, AimPlan.Shot best)
+    {
+        DamageCalibration cal = HitTracker.For(w);
+        float sneak = Bonuses.Sneak(target, w.Weapon);
+        float stagger = Bonuses.Stagger(target);
+        float perShot = AimPlan.BaseDamage(target, w, best.SpotObject) * cal.Factor * stagger;
+        int shots = KillEstimate.Shots(target.GetHealth(), perShot, sneak);
+
+        string text = shots < 0 ? "sin daño" : $"~{shots} {ShotWord(w)}" + (cal.Samples == 0 ? " (estimado)" : "");
+        if (sneak > 1f)
+            text += $" · sigilo ×{sneak:0.#}";
+        if (stagger > 1f)
+            text += " · aturdido ×2";
+        return text;
+    }
+
+    private static string ShotWord(WeaponProfile w)
+    {
+        string ammo = w.Weapon.m_shared.m_ammoType ?? "";
+        if (ammo.Contains("arrow"))
+            return "flechas";
+        if (ammo.Contains("bolt"))
+            return "virotes";
+        if (w.Weapon.m_shared.m_skillType == Skills.SkillType.Spears)
+            return "lanzas";
+        return w.Attack.m_consumeItem ? "bombas" : "tiros";
     }
 }
