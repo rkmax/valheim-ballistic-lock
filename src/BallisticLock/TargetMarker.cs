@@ -69,7 +69,7 @@ internal static class TargetMarker
         {
             ShotInfo.State.Reaches => Green,
             ShotInfo.State.NeedsMoreDraw => Yellow,
-            ShotInfo.State.OutOfRange or ShotInfo.State.Blocked => Red,
+            ShotInfo.State.OutOfRange or ShotInfo.State.Blocked or ShotInfo.State.NoAmmo => Red,
             _ => Plugin.MarkerColor.Value,
         };
         if (!_rect.gameObject.activeSelf)

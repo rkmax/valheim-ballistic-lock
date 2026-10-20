@@ -43,6 +43,9 @@ internal static class Visibility
             || !ParticleMist.IsMistBlocked(from, c.GetCenterPoint());
     }
 
+    /// <summary>How far the current fog lets you lock a normal-sized creature; infinity in clear weather.</summary>
+    internal static float FogRange() => FogLimit(1f);
+
     private static bool Large(Character c) => c.IsBoss() || c.GetHeight() > LargeHeight;
 
     private static float Soften(float factor, float w) => 1f - (1f - factor) * w;

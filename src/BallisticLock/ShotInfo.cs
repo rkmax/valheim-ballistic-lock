@@ -5,7 +5,7 @@ namespace BallisticLock;
 /// <summary>Whether the shot in hand reaches the locked target, recomputed a few times per second.</summary>
 internal static class ShotInfo
 {
-    internal enum State { None, Reaches, NeedsMoreDraw, OutOfRange, Blocked }
+    internal enum State { None, Reaches, NeedsMoreDraw, OutOfRange, Blocked, NoAmmo }
 
     private const float Interval = 0.1f;
     private static float _next;
@@ -22,8 +22,9 @@ internal static class ShotInfo
         WeaponProfile w = WeaponProfile.ForEquipped(p);
         if (w == null)
         {
-            Status = State.None;
-            Text = "";
+            string missing = WeaponProfile.MissingAmmo(p);
+            Status = missing != null ? State.NoAmmo : State.None;
+            Text = missing != null ? $"sin {missing}" : "";
             return;
         }
 

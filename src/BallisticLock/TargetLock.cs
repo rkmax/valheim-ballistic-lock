@@ -67,7 +67,14 @@ internal static class TargetLock
         if (unlisted == null)
         {
             float reach = Mathf.Min(WeaponRange(p), Plugin.MaxRange.Value);
-            p.Message(MessageHud.MessageType.Center, $"Lock-on: sin objetivo (alcance {reach:0} m)");
+            string why = $"alcance {reach:0} m";
+            float fog = Visibility.FogRange();
+            if (fog < reach)
+                why += $" · niebla {fog:0} m";
+            string missing = WeaponProfile.MissingAmmo(p);
+            if (missing != null)
+                why += $" · sin {missing}";
+            p.Message(MessageHud.MessageType.Center, $"Lock-on: sin objetivo ({why})");
             return;
         }
         string prefab = Utils.GetPrefabName(unlisted.gameObject);

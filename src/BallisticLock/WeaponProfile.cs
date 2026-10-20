@@ -152,6 +152,25 @@ internal sealed class WeaponProfile
         return _equipped;
     }
 
+    /// <summary>
+    /// Name of the ammo the held weapon needs and the player has none of (bows and crossbows take their
+    /// projectile from the ammo), lowercased; null when nothing is missing.
+    /// </summary>
+    public static string MissingAmmo(Player player)
+    {
+        ItemDrop.ItemData weapon = player.GetCurrentWeapon();
+        if (weapon == null || ProjectileAttack(weapon) == null || string.IsNullOrEmpty(weapon.m_shared.m_ammoType))
+            return null;
+        if (FindAmmo(player, weapon) != null)
+            return null;
+        string type = weapon.m_shared.m_ammoType;
+        if (type.Contains("arrow"))
+            return "flechas";
+        if (type.Contains("bolt"))
+            return "virotes";
+        return Localization.instance.Localize(type).ToLowerInvariant();
+    }
+
     /// <summary>The attack that fires a projectile: primary for bows and bombs, secondary for spears.</summary>
     private static Attack ProjectileAttack(ItemDrop.ItemData item)
     {
