@@ -8,6 +8,8 @@ using UnityEngine;
 
 namespace BallisticLock;
 
+public enum LockMode { Hold, Toggle }
+
 [BepInPlugin(Guid, Name, Version)]
 public class Plugin : BaseUnityPlugin
 {
@@ -18,6 +20,7 @@ public class Plugin : BaseUnityPlugin
     internal static ManualLogSource Log;
 
     internal static ConfigEntry<KeyCode> ToggleKey;
+    internal static ConfigEntry<LockMode> Mode;
     internal static ConfigEntry<KeyCode> NextTargetKey;
     internal static ConfigEntry<KeyCode> PrevTargetKey;
     internal static ConfigEntry<string> Targets;
@@ -48,6 +51,9 @@ public class Plugin : BaseUnityPlugin
 
         ToggleKey = Config.Bind("Input", "ToggleKey", KeyCode.Z,
             "Locks onto the listed creature closest to the screen centre, or releases the lock.");
+        Mode = Config.Bind("Input", "LockMode", LockMode.Hold,
+            "Hold: the lock lasts while you hold ToggleKey and lets go when you release it. " +
+            "Toggle: one press locks, the next releases.");
         NextTargetKey = Config.Bind("Input", "NextTargetKey", KeyCode.B,
             "While locked, moves the lock to the creature next to the current one on its right (see SwitchRadius).");
         PrevTargetKey = Config.Bind("Input", "PrevTargetKey", KeyCode.None,

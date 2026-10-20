@@ -34,13 +34,19 @@ internal static class TargetLock
 
         if (!TakeInput(p))
             return;
-        if (ZInput.GetKeyDown(Plugin.ToggleKey.Value, false))
+        KeyCode key = Plugin.ToggleKey.Value;
+        bool hold = Plugin.Mode.Value == LockMode.Hold;
+        if (ZInput.GetKeyDown(key, false))
         {
             Plugin.ReloadIfEdited();
-            if (Target != null)
+            if (Target != null && !hold)
                 Release(p, "Lock-on desactivado");
-            else
+            else if (Target == null)
                 Acquire(p);
+        }
+        else if (hold && Target != null && !ZInput.GetKey(key, false))
+        {
+            Target = null; // Letting go of the key is the release; no message needed.
         }
         else if (Target != null)
         {
