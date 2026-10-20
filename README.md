@@ -4,12 +4,13 @@ A client-side Valheim mod that locks onto a creature and aims your ranged shots 
 
 ## What it does
 
-- **Z** locks onto the creature closest to the screen centre. Press it again to let go.
+- **Z** locks onto the creature closest to the screen centre. Hold it to keep the lock, release it to let go. Set `LockMode = Toggle` to lock with one press and release with the next.
 - **B** moves the lock to the creature right next to the current one, on its right. It only looks within 15 m of the current target, so it never jumps to a stray creature far away.
-- The camera turns toward the target. Move the mouse and the camera is yours again. Leave the mouse still for 1.5 s and the camera goes back to the target.
+- The camera turns toward the target. Move the mouse and the camera is yours again. Leave the mouse still for 1.5 s and the camera goes back to the target, unless you're running.
 - Bows, crossbows, spear throws, bombs and staffs fire at the angle that lands on the target. The mod also leads a moving target.
 - On creatures with weak spots, such as a troll's head, the shot goes to the spot that takes the most damage from your weapon and ammo, when it's in view and the path to it is clear. The text shows the spot and its damage gain.
 - A reticle above the creature shows the lock. With a ranged weapon it turns green when the shot reaches, yellow when you need to draw further, and red when the target is out of range or terrain, trees, rocks or buildings block the flight path. Text beside it shows distance, flight time, spread, the draw you need, and your weapon and ammo.
+- The text also estimates how many shots the target needs, e.g. `~3 flechas`. It counts the sneak attack bonus on an unaware creature (once every 5 minutes per creature, as the game does) and the double damage on a staggered one. Each hit on the target measures the health it really loses and corrects the estimate, which covers skill, buffs and armour the prediction leaves out.
 
 The lock range follows the weapon in your hands. It's the distance a full-draw shot lands, cut short where the weapon's random spread passes 1 m, plus the blast radius for bombs. With the game's own values that's about:
 
@@ -52,6 +53,7 @@ The mod writes its config on first launch to `BepInEx/config/rkmax.ballisticlock
 | Setting | Default | What it does |
 |---|---|---|
 | `ToggleKey` | `Z` | Locks or releases |
+| `LockMode` | `Hold` | `Hold`: lock while the key is held. `Toggle`: press to lock, press again to release |
 | `NextTargetKey` / `PrevTargetKey` | `B` / none | Switches to the creature beside the target |
 | `Targets` | `*` | Prefab names that can be locked, comma separated. `*` means any wild creature |
 | `MaxRange` | 150 | Hard cap on the lock distance, in metres |
@@ -74,4 +76,4 @@ Pressing the lock key on a creature that isn't in `Targets` shows its prefab nam
 dotnet test tests/BallisticLock.Tests
 ```
 
-The tests cover the code that runs without Unity: the solver, reach and draw math, flight paths, target switching and weak spot ranking. Every shot test flies the projectile through the game's integrator and checks that it passes within 5 cm of the target.
+The tests cover the code that runs without Unity: the solver, reach and draw math, flight paths, target switching, weak spot ranking and the shots-to-kill estimate. Every shot test flies the projectile through the game's integrator and checks that it passes within 5 cm of the target.
