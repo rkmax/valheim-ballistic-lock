@@ -33,7 +33,8 @@ internal static class CameraFollow
         {
             if (!Active(__instance))
                 return;
-            if (mouseLook.sqrMagnitude > TakeOverDegrees * TakeOverDegrees)
+            // Moving the mouse takes the camera; running keeps it, so fleeing never swings it back.
+            if (mouseLook.sqrMagnitude > TakeOverDegrees * TakeOverDegrees || Manual && __instance.IsRunning())
                 _manualUntil = Time.time + Plugin.ResumeDelay.Value;
             else if (!Manual)
                 mouseLook = Vector2.zero;
