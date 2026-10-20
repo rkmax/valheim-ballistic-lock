@@ -41,6 +41,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<Color> MarkerColor;
     internal static ConfigEntry<float> MarkerSize;
     internal static ConfigEntry<bool> ShowShotInfo;
+    internal static ConfigEntry<bool> ShowTrajectory;
     internal static ConfigEntry<bool> LeadMovingTargets;
     internal static ConfigEntry<bool> AimWeakSpots;
     internal static ConfigEntry<bool> DebugLog;
@@ -117,6 +118,10 @@ public class Plugin : BaseUnityPlugin
                 "go back to the target. While you steer by hand, shots go where you aim.",
                 new AcceptableValueRange<float>(0.2f, 10f)));
 
+        ShowTrajectory = Config.Bind("Marker", "ShowTrajectory", true,
+            "While aiming, draws the flight path: always without a lock; with a lock only when something blocks " +
+            "it (red up to the hit) or for bombs (with a ring as wide as the blast).");
+
         LeadMovingTargets = Config.Bind("Aim", "LeadMovingTargets", true,
             "Aim where a moving target will be when the shot arrives.");
         AimWeakSpots = Config.Bind("Aim", "AimWeakSpots", true,
@@ -143,6 +148,11 @@ public class Plugin : BaseUnityPlugin
         _configWrite = write;
         _instance.Config.Reload();
         Log.LogInfo("Config reloaded");
+    }
+
+    private void LateUpdate()
+    {
+        Trajectory.Tick(Player.m_localPlayer);
     }
 
     private void Update()
