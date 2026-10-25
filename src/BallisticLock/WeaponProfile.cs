@@ -23,6 +23,9 @@ internal sealed class WeaponProfile
     public int Steps { get; private set; }
     /// <summary>Blast radius of the projectile (bombs); 0 for a plain hit.</summary>
     public float ImpactRadius { get; private set; }
+    public Projectile Projectile { get; private set; }
+    /// <summary>The rope point the projectile spawns where it lands (grappling hook); null for any other weapon.</summary>
+    public GrapplingPoint Grapple { get; private set; }
     public bool BowDraw => Attack.m_bowDraw;
 
     private float _vel, _velMin, _acc, _accMin;
@@ -107,6 +110,8 @@ internal sealed class WeaponProfile
         if (proj == null || p.SpeedAt(1f) <= 0.1f)
             return null;
 
+        p.Projectile = proj;
+        p.Grapple = proj.m_spawnOnHit != null ? proj.m_spawnOnHit.GetComponent<GrapplingPoint>() : null;
         p.Gravity = proj.m_gravity;
         p.Drag = proj.m_drag;
         p.ImpactRadius = BlastRadius(proj);

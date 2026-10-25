@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BallisticLock;
 
 /// <summary>
-/// Turns the look direction toward the locked target. Moving the mouse hands the camera back to the
+/// Turns the look direction toward the locked target or surface point. Moving the mouse hands the camera back to the
 /// player; after ResumeDelay seconds without mouse input the camera follows the target again.
 /// </summary>
 internal static class CameraFollow
@@ -14,7 +14,7 @@ internal static class CameraFollow
     private static float _manualUntil;
 
     /// <summary>True while the player is steering the camera by hand during a lock.</summary>
-    internal static bool Manual => TargetLock.Target != null && Time.time < _manualUntil;
+    internal static bool Manual => TargetLock.Locked && Time.time < _manualUntil;
 
     internal static void Reset() => _manualUntil = 0f;
 
@@ -24,7 +24,7 @@ internal static class CameraFollow
         AccessTools.FieldRefAccess<Player, float>("m_lookPitch");
 
     private static bool Active(Player p) =>
-        Plugin.CameraFollow.Value && p != null && p == Player.m_localPlayer && TargetLock.Target != null;
+        Plugin.CameraFollow.Value && p != null && p == Player.m_localPlayer && TargetLock.Locked;
 
     [HarmonyPatch(typeof(Player), nameof(Player.SetMouseLook))]
     private static class SetMouseLookPatch
@@ -51,7 +51,7 @@ internal static class CameraFollow
             if (!Active(p) || Manual || cam == null)
                 return;
 
-            Vector3 to = TargetLock.Target.GetCenterPoint() - cam.transform.position;
+            Vector3 to = TargetLock.LookPoint - cam.transform.position;
             Vector3 flat = new(to.x, 0f, to.z);
             if (flat.magnitude < 0.5f)
                 return;

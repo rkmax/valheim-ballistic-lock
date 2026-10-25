@@ -44,13 +44,12 @@ internal static class Trajectory
         Vector3 origin = SpawnPoint(p, w.Attack);
         bool isBomb = w.Attack.m_consumeItem;
         float speed = w.SpeedAt(w.BowDraw ? p.GetAttackDrawPercentage() : 1f);
-        Character target = TargetLock.Target;
         Vector3 across;
         float elevation;
-        bool locked = target != null && !CameraFollow.Manual;
+        bool locked = TargetLock.Locked && !CameraFollow.Manual;
         if (locked)
         {
-            AimPlan.Shot shot = AimPlan.Make(p, target, w, speed, origin);
+            AimPlan.Shot shot = AimPlan.ForLock(p, w, speed, origin);
             if (!shot.Reachable || !shot.Blocked && !isBomb)
             {
                 Hide(); // The reticle already says it all.

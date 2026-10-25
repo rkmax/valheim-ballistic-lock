@@ -26,6 +26,7 @@ internal static class AimPlan
     private const int LeadIterations = 3;
     private const float MaxLeadSeconds = 3f;
     private const float PathSpacing = 1f;
+    private const float AnchorMargin = 0.3f; // The surface aimed at does not count as blocking its own shot.
 
     private static readonly List<(float X, float Y)> _path = new();
     private static readonly List<float> _damage = new();
@@ -35,6 +36,14 @@ internal static class AimPlan
 
     private static int SolidMask => _solidMask != 0 ? _solidMask
         : _solidMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+
+    /// <summary>The shot at whatever is locked: the anchor point with a grappling hook, else the target.</summary>
+    internal static Shot ForLock(Player shooter, WeaponProfile w, float speed, Vector3 origin) =>
+        Anchor.Active ? SolveToPoint(w, speed, origin, Anchor.Point) : Make(shooter, TargetLock.Target, w, speed, origin);
+
+    /// <summary>Solves the shot at a still point, such as a surface for the grappling hook.</summary>
+    internal static Shot SolveToPoint(WeaponProfile w, float speed, Vector3 origin, Vector3 point) =>
+        Solve(w, speed, origin, point, Vector3.zero, AnchorMargin);
 
     /// <summary>Picks the aim point for a shot fired at <paramref name="speed"/> from <paramref name="origin"/>.</summary>
     internal static Shot Make(Player shooter, Character target, WeaponProfile w, float speed, Vector3 origin)
@@ -72,11 +81,15 @@ internal static class AimPlan
     /// <summary>Solves the shot at one point, leading a moving target, and checks its flight path.</summary>
     internal static Shot SolveTo(Character target, WeaponProfile w, float speed, Vector3 origin, Vector3 point)
     {
-        var s = new Shot { Point = point, Gain = 1f };
         Vector3 velocity = Plugin.LeadMovingTargets.Value ? target.GetVelocity() : Vector3.zero;
         if (!target.IsFlying())
             velocity.y = 0f;
+        return Solve(w, speed, origin, point, velocity, Mathf.Min(target.GetRadius(), 0.5f));
+    }
 
+    private static Shot Solve(WeaponProfile w, float speed, Vector3 origin, Vector3 point, Vector3 velocity, float margin)
+    {
+        var s = new Shot { Point = point, Gain = 1f };
         for (int i = 0; i < LeadIterations; i++)
         {
             s.Delta = point + velocity * Mathf.Min(s.Time, MaxLeadSeconds) - origin;
@@ -92,7 +105,7 @@ internal static class AimPlan
             if (velocity.sqrMagnitude < 0.01f)
                 break;
         }
-        s.Blocked = s.Reachable && PathBlocked(w, speed, s.Elevation, origin, s.Delta, Mathf.Min(target.GetRadius(), 0.5f));
+        s.Blocked = s.Reachable && PathBlocked(w, speed, s.Elevation, origin, s.Delta, margin);
         return s;
     }
 

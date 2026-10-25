@@ -5,7 +5,7 @@ namespace BallisticLock;
 
 /// <summary>
 /// Replaces the aim direction of the local player's projectiles while locked, so the shot,
-/// fired the way Attack.FireProjectileBurst fires it, lands on the target.
+/// fired the way Attack.FireProjectileBurst fires it, lands on the target or the anchor point.
 /// </summary>
 [HarmonyPatch(typeof(Attack), "GetProjectileSpawnPoint")]
 internal static class BallisticAim
@@ -24,12 +24,11 @@ internal static class BallisticAim
 
     private static void Postfix(Attack __instance, ref Vector3 spawnPoint, ref Vector3 aimDir)
     {
-        Character target = TargetLock.Target;
         Player player = Player.m_localPlayer;
         if (player == null || AttackCharacter(__instance) != player)
             return;
         LastDraw = AttackDraw(__instance);
-        if (target == null || CameraFollow.Manual)
+        if (!TargetLock.Locked || CameraFollow.Manual)
             return;
         WeaponProfile shot = WeaponProfile.Build(__instance, AttackWeapon(__instance), AttackAmmo(__instance));
         if (shot == null)
@@ -37,7 +36,7 @@ internal static class BallisticAim
 
         float draw = AttackDraw(__instance);
         float speed = shot.SpeedAt(draw);
-        AimPlan.Shot plan = AimPlan.Make(player, target, shot, speed, spawnPoint);
+        AimPlan.Shot plan = AimPlan.ForLock(player, shot, speed, spawnPoint);
         Vector3 delta = plan.Delta;
         float elevation = plan.Elevation, time = plan.Time;
         bool reachable = plan.Reachable;
@@ -50,7 +49,7 @@ internal static class BallisticAim
         aimDir = Quaternion.Euler(-aimElevation, yaw, 0f) * Vector3.forward;
 
         if (Plugin.DebugLog.Value)
-            Plugin.Log.LogInfo($"Shot at {target.m_name}: speed {speed:0.0}, gravity {shot.Gravity:0.00}, " +
+            Plugin.Log.LogInfo($"Shot at {(TargetLock.Target != null ? TargetLock.Target.m_name : "anchor")}: speed {speed:0.0}, gravity {shot.Gravity:0.00}, " +
                 $"drag {shot.Drag:0.0000}, draw {draw:0.00}, elevation {elevation:0.0}, " +
                 $"flight {time:0.00}s, at {plan.Spot ?? "centre"}{(plan.Spot != null ? $" x{plan.Gain:0.00}" : "")}" +
                 $"{(plan.Blocked ? ", BLOCKED" : "")}{(reachable ? "" : ", OUT OF RANGE")}");

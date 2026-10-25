@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BallisticLock;
 
-/// <summary>Whether the shot in hand reaches the locked target, recomputed a few times per second.</summary>
+/// <summary>Whether the shot in hand reaches the locked target or anchor point, recomputed a few times per second.</summary>
 internal static class ShotInfo
 {
     internal enum State { None, Reaches, NeedsMoreDraw, OutOfRange, Blocked, NoAmmo }
@@ -13,6 +13,7 @@ internal static class ShotInfo
     internal static State Status { get; private set; }
     internal static string Text { get; private set; } = "";
 
+    /// <summary>Target null means the anchor point of a grappling hook.</summary>
     internal static void Update(Player p, Character target)
     {
         if (Time.time < _next)
@@ -34,17 +35,31 @@ internal static class ShotInfo
         float dt = WeaponProfile.Dt;
 
         // Choose the point with a full-draw shot, then see what the current draw does there.
-        AimPlan.Shot best = AimPlan.Make(p, target, w, w.SpeedAt(1f), origin);
+        AimPlan.Shot best = target != null ? AimPlan.Make(p, target, w, w.SpeedAt(1f), origin)
+            : AimPlan.SolveToPoint(w, w.SpeedAt(1f), origin, Anchor.Point);
         Vector3 delta = best.Delta;
         float x = new Vector2(delta.x, delta.z).magnitude;
         float dist = (best.Point - origin).magnitude;
         bool full = best.Reachable;
         float minDraw = w.BowDraw && full ? Reach.MinDraw(w.SpeedAt, w.Gravity, w.Drag, dt, w.Steps, x, delta.y) : float.NaN;
         bool now = w.BowDraw ? full && draw >= minDraw : full;
-        AimPlan.Shot shot = now && w.BowDraw ? AimPlan.SolveTo(target, w, w.SpeedAt(draw), origin, best.Point) : best;
+        AimPlan.Shot shot = !now || !w.BowDraw ? best
+            : target != null ? AimPlan.SolveTo(target, w, w.SpeedAt(draw), origin, best.Point)
+            : AimPlan.SolveToPoint(w, w.SpeedAt(draw), origin, best.Point);
+        float rope = target == null && w.Grapple != null ? Anchor.RopeLength(w) : float.PositiveInfinity;
 
         string line1;
-        if (!full)
+        if (target == null && !Anchor.Attachable)
+        {
+            Status = State.Blocked;
+            line1 = $"{dist:0} m · el gancho no engancha aquí";
+        }
+        else if (Vector3.Distance(p.transform.position, best.Point) > rope)
+        {
+            Status = State.OutOfRange;
+            line1 = $"{dist:0} m · fuera de la cuerda (máx {rope:0} m)";
+        }
+        else if (!full)
         {
             Status = State.OutOfRange;
             line1 = $"{dist:0} m · fuera de alcance (máx {w.LevelRange:0} m)";
@@ -64,7 +79,8 @@ internal static class ShotInfo
         string line2 = w.BowDraw && full && Status != State.Blocked ? $"\ntensado {draw * 100f:0}% (mín. {minDraw * 100f:0}%)" : "";
         if (best.Spot != null)
             line2 += $"\npunto débil: {best.Spot} ×{best.Gain:0.0}";
-        line2 += "\n" + Estimate(p, target, w, best);
+        if (target != null)
+            line2 += "\n" + Estimate(p, target, w, best);
         string name = Localization.instance.Localize(w.Weapon.m_shared.m_name);
         if (w.Ammo != null)
             name += " · " + Localization.instance.Localize(w.Ammo.m_shared.m_name);

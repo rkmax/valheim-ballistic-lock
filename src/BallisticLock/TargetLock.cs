@@ -21,16 +21,25 @@ internal static class TargetLock
 
     internal static Character Target { get; private set; }
 
+    /// <summary>A creature or, with a grappling hook, a surface point (see Anchor).</summary>
+    internal static bool Locked => Target != null || Anchor.Active;
+
+    /// <summary>Where the camera turns while locked.</summary>
+    internal static Vector3 LookPoint => Target != null ? Target.GetCenterPoint() : Anchor.Point;
+
     internal static void Tick(Player p)
     {
         if (p == null || p.IsDead())
         {
             Target = null;
+            Anchor.Clear();
             return;
         }
 
         if (Target != null && !Keep(p, out string reason))
             Release(p, reason);
+        if (Anchor.Active && !KeepAnchor(p, out string anchorReason))
+            Release(p, anchorReason);
 
         if (!TakeInput(p))
             return;
@@ -39,14 +48,16 @@ internal static class TargetLock
         if (ZInput.GetKeyDown(key, false))
         {
             Plugin.ReloadIfEdited();
-            if (Target != null && !hold)
+            if (Locked && !hold)
                 Release(p, "Lock-on desactivado");
-            else if (Target == null)
+            else if (!Locked)
                 Acquire(p);
         }
-        else if (hold && Target != null && !ZInput.GetKey(key, false))
+        else if (hold && Locked && !ZInput.GetKey(key, false))
         {
-            Target = null; // Letting go of the key is the release; no message needed.
+            // Letting go of the key is the release; no message needed.
+            Target = null;
+            Anchor.Clear();
         }
         else if (Target != null)
         {
@@ -61,6 +72,13 @@ internal static class TargetLock
 
     private static void Acquire(Player p)
     {
+        WeaponProfile w = WeaponProfile.ForEquipped(p);
+        if (w?.Grapple != null)
+        {
+            AcquireAnchor(p, w);
+            return;
+        }
+
         Character best = FindBest(p, anyWild: false);
         if (best != null)
         {
@@ -87,6 +105,18 @@ internal static class TargetLock
         p.Message(MessageHud.MessageType.Center,
             $"Lock-on: {Localization.instance.Localize(unlisted.m_name)} no está en Targets ({prefab})");
         Plugin.Log.LogInfo($"Not in Targets: {prefab}");
+    }
+
+    /// <summary>With a grappling hook, the lock goes on the surface under the crosshair instead of a creature.</summary>
+    private static void AcquireAnchor(Player p, WeaponProfile w)
+    {
+        if (!Anchor.Acquire(w))
+        {
+            p.Message(MessageHud.MessageType.Center, $"Lock-on: sin superficie (alcance {Plugin.MaxRange.Value:0} m)");
+            return;
+        }
+        float dist = Vector3.Distance(p.transform.position, Anchor.Point);
+        p.Message(MessageHud.MessageType.Center, $"Lock-on: punto a {dist:0} m");
     }
 
     private static void Set(Player p, Character c)
@@ -147,6 +177,7 @@ internal static class TargetLock
     private static void Release(Player p, string message)
     {
         Target = null;
+        Anchor.Clear();
         p.Message(MessageHud.MessageType.Center, message);
     }
 
@@ -171,6 +202,23 @@ internal static class TargetLock
         else if (Time.time - _lastSeen > Plugin.LostSightSeconds.Value)
         {
             reason = "Lock-on: objetivo perdido de vista";
+            return false;
+        }
+        return true;
+    }
+
+    private static bool KeepAnchor(Player p, out string reason)
+    {
+        reason = null;
+        if (WeaponProfile.ForEquipped(p)?.Grapple == null)
+        {
+            reason = "Lock-on desactivado";
+            return false;
+        }
+        float maxRange = Plugin.MaxRange.Value * BreakRangeFactor;
+        if ((Anchor.Point - p.transform.position).sqrMagnitude > maxRange * maxRange)
+        {
+            reason = "Lock-on: punto fuera de alcance";
             return false;
         }
         return true;

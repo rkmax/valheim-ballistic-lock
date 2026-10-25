@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace BallisticLock;
 
 /// <summary>
-/// A reticle above the locked creature, with shot info beside it. It lives on the enemy HUD
+/// A reticle above the locked creature, or on the anchor point of a grappling hook, with shot info beside it. It lives on the enemy HUD
 /// canvas and is placed in EnemyHud.LateUpdate, the same pass that places the health bars, so both
 /// move together. With a ranged weapon the reticle is green when the shot reaches, yellow when it
 /// needs more draw and red when it cannot reach or something blocks the flight path.
@@ -42,14 +42,14 @@ internal static class TargetMarker
     {
         Character target = TargetLock.Target;
         Camera cam = Utils.GetMainCamera();
-        if (!Plugin.ShowMarker.Value || target == null || cam == null || Hud.IsUserHidden()
+        if (!Plugin.ShowMarker.Value || !TargetLock.Locked || cam == null || Hud.IsUserHidden()
             || !Ensure(__instance))
         {
             Hide();
             return;
         }
 
-        Vector3 screen = cam.WorldToScreenPointScaled(target.GetTopPoint());
+        Vector3 screen = cam.WorldToScreenPointScaled(target != null ? target.GetTopPoint() : Anchor.Point);
         if (screen.z <= 0f)
         {
             Hide();
@@ -61,7 +61,8 @@ internal static class TargetMarker
         float scale = _rect.lossyScale.y;
         _rect.sizeDelta = new Vector2(Plugin.MarkerSize.Value, Plugin.MarkerSize.Value);
         float size = Plugin.MarkerSize.Value * scale;
-        float bottom = HudTop(__instance, target, out float hudTop) ? hudTop + GapPixels * scale : screen.y + LiftPixels * scale;
+        float bottom = target == null ? screen.y - size * 0.5f // Centred on the point.
+            : HudTop(__instance, target, out float hudTop) ? hudTop + GapPixels * scale : screen.y + LiftPixels * scale;
         _rect.position = new Vector3(screen.x, bottom + size * 0.5f, 0f);
 
         ShotInfo.Update(Player.m_localPlayer, target);
