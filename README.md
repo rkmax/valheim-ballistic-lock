@@ -13,7 +13,7 @@ A client-side Valheim mod that locks onto a creature and aims your ranged shots 
 - While you aim, a line shows the flight path. Without a lock you aim by hand and it shows where the shot falls. With a lock it only shows up when something blocks the shot (red, up to the hit) or for bombs, which also get a ring on the ground as wide as their blast (4 m for ooze, lava and bile, 3 m for dynamite; read from each bomb's explosion).
 - The text also estimates how many shots the target needs, e.g. `~3 flechas`. It counts the sneak attack bonus on an unaware creature (once every 5 minutes per creature, as the game does) and the double damage on a staggered one. Each hit on the target measures the health it really loses and corrects the estimate, which covers skill, buffs and armour the prediction leaves out.
 
-The lock range follows the weapon in your hands. It's the distance a full-draw shot lands, cut short where the weapon's random spread passes 1 m, plus the blast radius for bombs. With the game's own values that's about:
+The lock range follows the weapon in your hands. It's the distance a full-draw shot lands, cut short where the weapon's random spread passes 1 m, plus the blast radius for bombs. Weapons that fire a volley or a stream skip the spread cut. With the game's own values that's about:
 
 | Weapon | Lock range | Limited by |
 |---|---|---|
@@ -21,6 +21,9 @@ The lock range follows the weapon in your hands. It's the distance a full-draw s
 | Huntsman, Draugr Fang, Spinesnap and the other 60 m/s bows, crossbows | 150 m (`MaxRange`) | nothing before the cap |
 | Thrown spears | 57 m | 1° spread |
 | Ooze, lava and bile bombs | 40 m | throw speed; the 4 m blast covers the 5° spread |
+| Staff of Embers, Staff of the Wild | 100 m | projectile speed |
+| Staff of Fracturing | 44 m | projectile lifetime and drag |
+| Staff of Frost, Dundr | 150 m (`MaxRange`) | nothing before the cap; their many projectiles cover the spread |
 | Melee, tools, empty hands | 40 m | `MeleeRange` |
 
 Fog, darkness and Mistlands mist shorten it further.

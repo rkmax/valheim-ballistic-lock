@@ -63,9 +63,12 @@ internal sealed class WeaponProfile
     /// <summary>
     /// Distance up to which a full-draw shot lands and its spread stays within maxSpread metres,
     /// plus the blast radius for area weapons, which still hit when they land a little off.
+    /// Weapons that fire a volley or a stream (Dundr, Staff of Frost) cover their spread with many
+    /// projectiles, so only where they land limits them.
     /// </summary>
-    public float EffectiveRange(Humanoid shooter, float maxSpread) =>
-        Mathf.Min(LevelRange, Reach.SpreadLimit(AccuracyAt(1f, shooter), maxSpread + ImpactRadius));
+    public float EffectiveRange(Humanoid shooter, float maxSpread) => Attack.m_projectiles > 1 || Attack.m_projectileBursts > 1
+        ? LevelRange
+        : Mathf.Min(LevelRange, Reach.SpreadLimit(AccuracyAt(1f, shooter), maxSpread + ImpactRadius));
 
     public static WeaponProfile Build(Attack atk, ItemDrop.ItemData weapon, ItemDrop.ItemData ammo)
     {

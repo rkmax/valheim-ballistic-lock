@@ -73,7 +73,8 @@ public class Plugin : BaseUnityPlugin
                 new AcceptableValueRange<float>(5f, 150f)));
         MaxSpreadMeters = Config.Bind("Lock", "MaxSpreadMeters", 1f,
             new ConfigDescription("With a ranged weapon, the lock distance stops where its full-draw shot lands, " +
-                "or where the weapon's random spread reaches this many metres, whichever is closer.",
+                "or where the weapon's random spread reaches this many metres, whichever is closer. Weapons that fire " +
+                "a volley or a stream (Dundr, Staff of Frost) skip the spread limit.",
                 new AcceptableValueRange<float>(0.2f, 10f)));
         WeatherLimits = Config.Bind("Lock", "WeatherLimits", true,
             "Fog and Mistlands mist hide creatures: they cannot be locked, and a locked one stays hidden until " +
