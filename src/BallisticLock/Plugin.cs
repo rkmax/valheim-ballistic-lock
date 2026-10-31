@@ -41,6 +41,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<Color> MarkerColor;
     internal static ConfigEntry<float> MarkerSize;
     internal static ConfigEntry<bool> ShowShotInfo;
+    internal static ConfigEntry<bool> ShowEdgeArrow;
     internal static ConfigEntry<bool> ShowTrajectory;
     internal static ConfigEntry<bool> LeadMovingTargets;
     internal static ConfigEntry<bool> AimWeakSpots;
@@ -111,6 +112,8 @@ public class Plugin : BaseUnityPlugin
             "yellow (draw further) or red (out of range).");
         ShowShotInfo = Config.Bind("Marker", "ShowShotInfo", true,
             "With a ranged weapon, shows distance, flight time, spread, draw needed and the weapon beside the marker.");
+        ShowEdgeArrow = Config.Bind("Marker", "ShowEdgeArrow", true,
+            "When the locked target is off screen, shows an arrow at the screen edge pointing to it, with the distance.");
         MarkerSize = Config.Bind("Marker", "MarkerSize", 28f,
             new ConfigDescription("Size of the marker in pixels at 1080p; follows the game's GUI scale.", new AcceptableValueRange<float>(8f, 80f)));
 

@@ -11,6 +11,7 @@ A client-side Valheim mod that locks onto a creature and aims your ranged shots 
 - With the grappling hook in hand, **Z** locks the surface under the crosshair instead of a creature, and the hook flies at the angle that lands there. The reticle sits on the point: red when the rope is too short, the flight path is blocked or the hook can't attach there. The lock lets go once the hook attaches.
 - On creatures with weak spots, such as a troll's head, the shot goes to the spot that takes the most damage from your weapon and ammo, when it's in view and the path to it is clear. The text shows the spot and its damage gain.
 - A reticle above the creature shows the lock. With a ranged weapon it turns green when the shot reaches, yellow when you need to draw further, and red when the target is out of range or terrain, trees, rocks or buildings block the flight path. Text beside it shows distance, flight time, spread, the draw you need, and your weapon and ammo.
+- When the locked target is off screen, behind you or past the screen edge, an arrow at the edge points toward it with the distance in metres, in the same colour as the reticle. It also works for a grappling hook point. The reticle comes back when the target is in view.
 - While you aim, a line shows the flight path. Without a lock you aim by hand and it shows where the shot falls. With a lock it only shows up when something blocks the shot (red, up to the hit) or for bombs, which also get a ring on the ground as wide as their blast (4 m for ooze, lava and bile, 3 m for dynamite; read from each bomb's explosion).
 - The text also estimates how many shots the target needs, e.g. `~3 flechas`. It counts the sneak attack bonus on an unaware creature (once every 5 minutes per creature, as the game does) and the double damage on a staggered one. Each hit on the target measures the health it really loses and corrects the estimate, which covers skill, buffs and armour the prediction leaves out.
 
@@ -82,6 +83,7 @@ The mod writes its config on first launch to `BepInEx/config/rkmax.ballisticlock
 | `LeadMovingTargets` | true | Aims ahead of a moving target |
 | `AimWeakSpots` | true | Aims at the creature's best weak spot instead of its centre |
 | `ShowMarker` / `ShowShotInfo` | true | Reticle and shot text |
+| `ShowEdgeArrow` | true | Arrow at the screen edge toward an off screen target, with the distance |
 | `ShowTrajectory` | true | Flight path line and bomb blast ring while aiming |
 | `DebugLog` | false | Logs every aimed shot: speed, draw, elevation and flight time |
 
