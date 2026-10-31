@@ -21,6 +21,9 @@ internal static class TargetLock
 
     internal static Character Target { get; private set; }
 
+    /// <summary>The lock was set through LockApi: it does not depend on the lock key being held.</summary>
+    internal static bool ByApi { get; private set; }
+
     /// <summary>A creature or, with a grappling hook, a surface point (see Anchor).</summary>
     internal static bool Locked => Target != null || Anchor.Active;
 
@@ -32,6 +35,7 @@ internal static class TargetLock
         if (p == null || p.IsDead())
         {
             Target = null;
+            ByApi = false;
             Anchor.Clear();
             return;
         }
@@ -48,18 +52,19 @@ internal static class TargetLock
         if (ZInput.GetKeyDown(key, false))
         {
             Plugin.ReloadIfEdited();
+            ByApi = false; // The player takes over; the usual lock rules apply from here.
             if (Locked && !hold)
                 Release(p, "Lock-on desactivado");
             else if (!Locked)
                 Acquire(p);
         }
-        else if (hold && Locked && !ZInput.GetKey(key, false))
+        else if (hold && Locked && !ByApi && !ZInput.GetKey(key, false))
         {
             // Letting go of the key is the release; no message needed.
             Target = null;
             Anchor.Clear();
         }
-        else if (Target != null)
+        else if (Target != null && !ByApi)
         {
             if (Pressed(Plugin.NextTargetKey.Value))
                 Cycle(p, 1);
@@ -122,6 +127,7 @@ internal static class TargetLock
     private static void Set(Player p, Character c)
     {
         Target = c;
+        ByApi = false;
         _lastSeen = Time.time;
         CameraFollow.Reset();
         p.Message(MessageHud.MessageType.Center, "Lock-on: " + Localization.instance.Localize(c.m_name));
@@ -174,9 +180,29 @@ internal static class TargetLock
 
     private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
+    /// <summary>Locks c for LockApi. Null on success, else why it was refused.</summary>
+    internal static string SetByApi(Player p, Character c)
+    {
+        if (!Wild(c, p))
+            return "not a valid target";
+        Anchor.Clear();
+        Set(p, c);
+        ByApi = true;
+        return null;
+    }
+
+    /// <summary>Drops any lock, whoever set it.</summary>
+    internal static void ReleaseAll()
+    {
+        Target = null;
+        ByApi = false;
+        Anchor.Clear();
+    }
+
     private static void Release(Player p, string message)
     {
         Target = null;
+        ByApi = false;
         Anchor.Clear();
         p.Message(MessageHud.MessageType.Center, message);
     }
@@ -191,12 +217,14 @@ internal static class TargetLock
             return false;
         }
         float maxRange = Plugin.MaxRange.Value * BreakRangeFactor;
-        if ((t.transform.position - p.transform.position).sqrMagnitude > maxRange * maxRange)
+        if (!ByApi && (t.transform.position - p.transform.position).sqrMagnitude > maxRange * maxRange)
         {
             reason = "Lock-on: objetivo fuera de alcance";
             return false;
         }
         GameCamera cam = GameCamera.instance;
+        if (ByApi)
+            return true; // The agent decides; only death or unloading ends an API lock.
         if (cam == null || InSight(cam.transform.position, t))
             _lastSeen = Time.time;
         else if (Time.time - _lastSeen > Plugin.LostSightSeconds.Value)

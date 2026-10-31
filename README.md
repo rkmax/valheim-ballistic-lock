@@ -42,6 +42,16 @@ Weak spots are ranked with the game's own damage code: weapon plus ammo damage g
 
 The solver picks the flattest arc that hits. It doesn't correct for the random spread the game adds to every shot, so a basic bow still misses by up to 1 m at 57 m.
 
+## For mod authors
+
+`BallisticLock.LockApi` locks a target without the Z key, so a script or an AI agent gets the same aim and lead as the player. It uses only BCL types, so bind it by reflection. Call it on the main thread.
+
+- `string Lock(long userId, uint id)` locks the creature with that ZDOID. Returns null, or the reason it was refused (`not_in_game`, `no creature with that id loaded`, `not a valid target`).
+- `void Release()` drops the lock.
+- `string State()` returns JSON: `locked`, `byApi`, `target` (`id` as `userID:id`, `prefab`, `name`, `x`, `y`, `z`, `distance`) or null, `inRange`, `blocked` and `weakSpot`. `inRange` and `blocked` describe the shot in hand and are null without a lock or without a weapon and ammo.
+
+An API lock holds until `Release()`, the target dies or unloads, or the player presses the lock key, which gives control back to the player. Range and line of sight don't break it.
+
 ## Install
 
 Requires [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/).

@@ -13,6 +13,9 @@ internal static class ShotInfo
     internal static State Status { get; private set; }
     internal static string Text { get; private set; } = "";
 
+    /// <summary>Weak spot aimed at by the last update, or null for the centre.</summary>
+    internal static string Spot { get; private set; }
+
     /// <summary>Target null means the anchor point of a grappling hook.</summary>
     internal static void Update(Player p, Character target)
     {
@@ -20,6 +23,7 @@ internal static class ShotInfo
             return;
         _next = Time.time + Interval;
 
+        Spot = null;
         WeaponProfile w = WeaponProfile.ForEquipped(p);
         if (w == null)
         {
@@ -77,6 +81,7 @@ internal static class ShotInfo
         }
 
         string line2 = w.BowDraw && full && Status != State.Blocked ? $"\ntensado {draw * 100f:0}% (mín. {minDraw * 100f:0}%)" : "";
+        Spot = best.Spot;
         if (best.Spot != null)
             line2 += $"\npunto débil: {best.Spot} ×{best.Gain:0.0}";
         if (target != null)
