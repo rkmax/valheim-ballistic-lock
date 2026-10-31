@@ -5,7 +5,8 @@ namespace BallisticLock;
 
 /// <summary>
 /// Learns how much damage the player's shots really do: when one of them hits the locked target, it
-/// compares the health the target loses over the next half second with the predicted damage.
+/// compares the health the target loses over the next half second with the predicted damage the hit
+/// deals at once (fire, poison and spirit burn on afterwards, so they are left out).
 /// </summary>
 [HarmonyPatch(typeof(Projectile), nameof(Projectile.OnHit))]
 internal static class HitTracker
@@ -47,7 +48,7 @@ internal static class HitTracker
 
         // Damage scales with draw (Attack.FireProjectileBurst multiplies the skill factor by it).
         float draw = w.BowDraw ? BallisticAim.LastDraw : 1f;
-        _predicted = AimPlan.BaseDamage(target, w, collider.GetComponent<WeakSpot>()) * draw
+        _predicted = AimPlan.BaseDamage(target, w, collider.GetComponent<WeakSpot>(), immediate: true) * draw
             * Bonuses.Sneak(target, w.Weapon) * Bonuses.Stagger(target);
         _healthBefore = target.GetHealth();
         _pending = target;

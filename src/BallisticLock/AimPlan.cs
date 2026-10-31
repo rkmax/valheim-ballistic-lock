@@ -167,9 +167,11 @@ internal static class AimPlan
     /// <summary>
     /// Damage of a full-draw hit on the body (spot null) or on a weak spot, from weapon and ammo damage and
     /// the target's resistances. Leaves out skill, buffs and armour; DamageCalibration corrects for those.
+    /// With <paramref name="immediate"/>, only the part the hit takes at once: Character.Damage turns fire,
+    /// poison and spirit into status effects that deal it over the following seconds.
     /// </summary>
-    internal static float BaseDamage(Character target, WeaponProfile w, WeakSpot spot) =>
-        DamageWith(BaseHit(w), spot != null ? target.GetDamageModifiers(spot) : target.GetDamageModifiers());
+    internal static float BaseDamage(Character target, WeaponProfile w, WeakSpot spot, bool immediate = false) =>
+        DamageWith(BaseHit(w), spot != null ? target.GetDamageModifiers(spot) : target.GetDamageModifiers(), immediate);
 
     private static HitData BaseHit(WeaponProfile w)
     {
@@ -180,10 +182,12 @@ internal static class AimPlan
         return hit;
     }
 
-    private static float DamageWith(HitData hit, HitData.DamageModifiers mods)
+    private static float DamageWith(HitData hit, HitData.DamageModifiers mods, bool immediate = false)
     {
         HitData h = hit.Clone();
         h.ApplyResistance(mods, out _);
+        if (immediate)
+            h.m_damage.m_fire = h.m_damage.m_poison = h.m_damage.m_spirit = 0f;
         return h.GetTotalDamage();
     }
 
