@@ -173,9 +173,9 @@ internal sealed class WeaponProfile
             return null;
         string type = weapon.m_shared.m_ammoType;
         if (type.Contains("arrow"))
-            return "flechas";
+            return Lang.T("arrows", "flechas");
         if (type.Contains("bolt"))
-            return "virotes";
+            return Lang.T("bolts", "virotes");
         return Localization.instance.Localize(type).ToLowerInvariant();
     }
 

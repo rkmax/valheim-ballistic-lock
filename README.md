@@ -13,7 +13,7 @@ Lock onto a creature and your arrows, spears, bombs and staff shots land on it. 
 - A reticle above the creature shows the lock. With a ranged weapon it turns green when the shot reaches, yellow when you need to draw further, and red when the target is out of range or terrain, trees, rocks or buildings block the flight path. Text beside it shows distance, flight time, spread, the draw you need, and your weapon and ammo.
 - When the locked target is off screen, behind you or past the screen edge, an arrow at the edge points toward it with the distance in metres, in the same colour as the reticle. It also works for a grappling hook point. The reticle comes back when the target is in view.
 - While you aim, a line shows the flight path. Without a lock you aim by hand and it shows where the shot falls. With a lock it only shows up when something blocks the shot (red, up to the hit) or for bombs, which also get a ring on the ground as wide as their blast (4 m for ooze, lava and bile, 3 m for dynamite; read from each bomb's explosion).
-- The text also estimates how many shots the target needs, e.g. `~3 flechas`. It counts the sneak attack bonus on an unaware creature (once every 5 minutes per creature, as the game does) and the double damage on a staggered one. Each hit on the target measures the health it really loses and corrects the estimate, which covers skill, buffs and armour the prediction leaves out.
+- The text also estimates how many shots the target needs, e.g. `~3 arrows` (in Spanish: `~3 flechas`). It counts the sneak attack bonus on an unaware creature (once every 5 minutes per creature, as the game does) and the double damage on a staggered one. Each hit on the target measures the health it really loses and corrects the estimate, which covers skill, buffs and armour the prediction leaves out.
 
 The lock range follows the weapon in your hands. It's the distance a full-draw shot lands, cut short where the weapon's random spread passes 1 m, plus the blast radius for bombs. Weapons that fire a volley or a stream skip the spread cut. With the game's own values that's about:
 
@@ -70,7 +70,7 @@ Pressing the lock key on a creature that isn't in `Targets` shows its prefab nam
 
 - `string Lock(long userId, uint id)` locks the creature with that ZDOID. Returns null, or the reason it was refused (`not_in_game`, `no creature with that id loaded`, `not a valid target`).
 - `void Release()` drops the lock.
-- `string State()` returns JSON: `locked`, `byApi`, `target` (`id` as `userID:id`, `prefab`, `name`, `x`, `y`, `z`, `distance`) or null, `inRange`, `blocked` and `weakSpot`. `inRange` and `blocked` describe the shot in hand and are null without a lock or without a weapon and ammo.
+- `string State()` returns JSON: `locked`, `byApi`, `target` (`id` as `userID:id`, `prefab`, `name`, `x`, `y`, `z`, `distance`) or null, `inRange`, `blocked` and `weakSpot` (`head`, `eggs`, `tail`, `eye`, or the game object name for other spots, null when aiming at the centre). `inRange` and `blocked` describe the shot in hand and are null without a lock or without a weapon and ammo.
 
 An API lock holds until `Release()`, the target dies or unloads, or the player presses the lock key, which gives control back to the player. Range and line of sight don't break it.
 

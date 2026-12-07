@@ -193,14 +193,26 @@ internal static class AimPlan
 
     private static Vector3 SpotPoint(WeakSpot spot) => spot.m_collider.bounds.center;
 
-    /// <summary>Player-facing name for the weak spot objects the game has (trolls, Gjall, Seeker Soldier, the Hive).</summary>
+    /// <summary>English API name for the weak spot objects the game has (trolls, Gjall, Seeker Soldier, the Hive).</summary>
     private static string SpotLabel(string objectName)
     {
         string n = objectName.ToLowerInvariant();
-        if (n.Contains("head")) return "cabeza";
-        if (n.Contains("eggs")) return "huevos";
-        if (n.Contains("ass")) return "cola";
-        if (n.Contains("eye")) return "ojo";
+        if (n.Contains("head")) return "head";
+        if (n.Contains("eggs")) return "eggs";
+        if (n.Contains("ass")) return "tail";
+        if (n.Contains("eye")) return "eye";
         return objectName;
+    }
+
+    /// <summary>Weak spot name for the player; <see cref="SpotLabel"/> stays as the API value.</summary>
+    internal static string SpotDisplay(WeakSpot spot)
+    {
+        string name = spot.gameObject.name;
+        string n = name.ToLowerInvariant();
+        if (n.Contains("head")) return Lang.T("head", "cabeza");
+        if (n.Contains("eggs")) return Lang.T("eggs", "huevos");
+        if (n.Contains("ass")) return Lang.T("tail", "cola");
+        if (n.Contains("eye")) return Lang.T("eye", "ojo");
+        return name;
     }
 }

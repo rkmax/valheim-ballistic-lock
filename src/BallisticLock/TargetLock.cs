@@ -54,7 +54,7 @@ internal static class TargetLock
             Plugin.ReloadIfEdited();
             ByApi = false; // The player takes over; the usual lock rules apply from here.
             if (Locked && !hold)
-                Release(p, "Lock-on desactivado");
+                Release(p, Lang.T("Lock-on off", "Lock-on desactivado"));
             else if (!Locked)
                 Acquire(p);
         }
@@ -96,19 +96,20 @@ internal static class TargetLock
         if (unlisted == null)
         {
             float reach = Mathf.Min(WeaponRange(p), Plugin.MaxRange.Value);
-            string why = $"alcance {reach:0} m";
+            string why = Lang.T($"range {reach:0} m", $"alcance {reach:0} m");
             float fog = Visibility.FogRange();
             if (fog < reach)
-                why += $" · niebla {fog:0} m";
+                why += Lang.T($" · fog {fog:0} m", $" · niebla {fog:0} m");
             string missing = WeaponProfile.MissingAmmo(p);
             if (missing != null)
-                why += $" · sin {missing}";
-            p.Message(MessageHud.MessageType.Center, $"Lock-on: sin objetivo ({why})");
+                why += Lang.T($" · no {missing}", $" · sin {missing}");
+            p.Message(MessageHud.MessageType.Center, Lang.T($"Lock-on: no target ({why})", $"Lock-on: sin objetivo ({why})"));
             return;
         }
         string prefab = Utils.GetPrefabName(unlisted.gameObject);
         p.Message(MessageHud.MessageType.Center,
-            $"Lock-on: {Localization.instance.Localize(unlisted.m_name)} no está en Targets ({prefab})");
+            Lang.T($"Lock-on: {Localization.instance.Localize(unlisted.m_name)} is not in Targets ({prefab})",
+                   $"Lock-on: {Localization.instance.Localize(unlisted.m_name)} no está en Targets ({prefab})"));
         Plugin.Log.LogInfo($"Not in Targets: {prefab}");
     }
 
@@ -117,11 +118,11 @@ internal static class TargetLock
     {
         if (!Anchor.Acquire(w))
         {
-            p.Message(MessageHud.MessageType.Center, $"Lock-on: sin superficie (alcance {Plugin.MaxRange.Value:0} m)");
+            p.Message(MessageHud.MessageType.Center, Lang.T($"Lock-on: no surface (range {Plugin.MaxRange.Value:0} m)", $"Lock-on: sin superficie (alcance {Plugin.MaxRange.Value:0} m)"));
             return;
         }
         float dist = Vector3.Distance(p.transform.position, Anchor.Point);
-        p.Message(MessageHud.MessageType.Center, $"Lock-on: punto a {dist:0} m");
+        p.Message(MessageHud.MessageType.Center, Lang.T($"Lock-on: point at {dist:0} m", $"Lock-on: punto a {dist:0} m"));
     }
 
     private static void Set(Player p, Character c)
@@ -170,7 +171,7 @@ internal static class TargetLock
         _candidateChars.Clear();
 
         if (chosen == null)
-            p.Message(MessageHud.MessageType.Center, "Lock-on: no hay otro objetivo cerca");
+            p.Message(MessageHud.MessageType.Center, Lang.T("Lock-on: no other target nearby", "Lock-on: no hay otro objetivo cerca"));
         else
             Set(p, chosen);
     }
@@ -213,13 +214,13 @@ internal static class TargetLock
         Character t = Target;
         if (t == null || t.IsDead())
         {
-            reason = "Lock-on: objetivo eliminado";
+            reason = Lang.T("Lock-on: target dead", "Lock-on: objetivo eliminado");
             return false;
         }
         float maxRange = Plugin.MaxRange.Value * BreakRangeFactor;
         if (!ByApi && (t.transform.position - p.transform.position).sqrMagnitude > maxRange * maxRange)
         {
-            reason = "Lock-on: objetivo fuera de alcance";
+            reason = Lang.T("Lock-on: target out of range", "Lock-on: objetivo fuera de alcance");
             return false;
         }
         GameCamera cam = GameCamera.instance;
@@ -229,7 +230,7 @@ internal static class TargetLock
             _lastSeen = Time.time;
         else if (Time.time - _lastSeen > Plugin.LostSightSeconds.Value)
         {
-            reason = "Lock-on: objetivo perdido de vista";
+            reason = Lang.T("Lock-on: target lost from sight", "Lock-on: objetivo perdido de vista");
             return false;
         }
         return true;
@@ -240,13 +241,13 @@ internal static class TargetLock
         reason = null;
         if (WeaponProfile.ForEquipped(p)?.Grapple == null)
         {
-            reason = "Lock-on desactivado";
+            reason = Lang.T("Lock-on off", "Lock-on desactivado");
             return false;
         }
         float maxRange = Plugin.MaxRange.Value * BreakRangeFactor;
         if ((Anchor.Point - p.transform.position).sqrMagnitude > maxRange * maxRange)
         {
-            reason = "Lock-on: punto fuera de alcance";
+            reason = Lang.T("Lock-on: point out of range", "Lock-on: punto fuera de alcance");
             return false;
         }
         return true;

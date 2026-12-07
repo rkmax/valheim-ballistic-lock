@@ -29,7 +29,7 @@ internal static class ShotInfo
         {
             string missing = WeaponProfile.MissingAmmo(p);
             Status = missing != null ? State.NoAmmo : State.None;
-            Text = missing != null ? $"sin {missing}" : "";
+            Text = missing != null ? Lang.T($"no {missing}", $"sin {missing}") : "";
             return;
         }
 
@@ -56,22 +56,22 @@ internal static class ShotInfo
         if (target == null && !Anchor.Attachable)
         {
             Status = State.Blocked;
-            line1 = $"{dist:0} m · el gancho no engancha aquí";
+            line1 = $"{dist:0} m · " + Lang.T("the hook can't attach here", "el gancho no engancha aquí");
         }
         else if (Vector3.Distance(p.transform.position, best.Point) > rope)
         {
             Status = State.OutOfRange;
-            line1 = $"{dist:0} m · fuera de la cuerda (máx {rope:0} m)";
+            line1 = $"{dist:0} m · " + Lang.T($"out of rope (max {rope:0} m)", $"fuera de la cuerda (máx {rope:0} m)");
         }
         else if (!full)
         {
             Status = State.OutOfRange;
-            line1 = $"{dist:0} m · fuera de alcance (máx {w.LevelRange:0} m)";
+            line1 = $"{dist:0} m · " + Lang.T($"out of range (max {w.LevelRange:0} m)", $"fuera de alcance (máx {w.LevelRange:0} m)");
         }
         else if (shot.Blocked)
         {
             Status = State.Blocked;
-            line1 = $"{dist:0} m · obstáculo en el camino";
+            line1 = $"{dist:0} m · " + Lang.T("obstacle in the way", "obstáculo en el camino");
         }
         else
         {
@@ -80,10 +80,10 @@ internal static class ShotInfo
             line1 = $"{dist:0} m · {shot.Time:0.0} s" + (spread >= 0.05f ? $" · ±{spread:0.0} m" : "");
         }
 
-        string line2 = w.BowDraw && full && Status != State.Blocked ? $"\ntensado {draw * 100f:0}% (mín. {minDraw * 100f:0}%)" : "";
+        string line2 = w.BowDraw && full && Status != State.Blocked ? "\n" + Lang.T($"draw {draw * 100f:0}% (min {minDraw * 100f:0}%)", $"tensado {draw * 100f:0}% (mín. {minDraw * 100f:0}%)") : "";
         Spot = best.Spot;
         if (best.Spot != null)
-            line2 += $"\npunto débil: {best.Spot} ×{best.Gain:0.0}";
+            line2 += "\n" + Lang.T($"weak spot: {AimPlan.SpotDisplay(best.SpotObject)} ×{best.Gain:0.0}", $"punto débil: {AimPlan.SpotDisplay(best.SpotObject)} ×{best.Gain:0.0}");
         if (target != null)
             line2 += "\n" + Estimate(p, target, w, best);
         string name = Localization.instance.Localize(w.Weapon.m_shared.m_name);
@@ -104,11 +104,12 @@ internal static class ShotInfo
         float perShot = AimPlan.BaseDamage(target, w, best.SpotObject) * cal.Factor * stagger;
         int shots = KillEstimate.Shots(target.GetHealth(), perShot, sneak);
 
-        string text = shots < 0 ? "sin daño" : $"~{shots} {ShotWord(w)}" + (cal.Samples == 0 ? " (estimado)" : "");
+        string text = shots < 0 ? Lang.T("no damage", "sin daño")
+            : $"~{shots} {ShotWord(w)}" + (cal.Samples == 0 ? Lang.T(" (estimated)", " (estimado)") : "");
         if (sneak > 1f)
-            text += $" · sigilo ×{sneak:0.#}";
+            text += Lang.T($" · sneak ×{sneak:0.#}", $" · sigilo ×{sneak:0.#}");
         if (stagger > 1f)
-            text += " · aturdido ×2";
+            text += Lang.T(" · staggered ×2", " · aturdido ×2");
         return text;
     }
 
@@ -116,11 +117,11 @@ internal static class ShotInfo
     {
         string ammo = w.Weapon.m_shared.m_ammoType ?? "";
         if (ammo.Contains("arrow"))
-            return "flechas";
+            return Lang.T("arrows", "flechas");
         if (ammo.Contains("bolt"))
-            return "virotes";
+            return Lang.T("bolts", "virotes");
         if (w.Weapon.m_shared.m_skillType == Skills.SkillType.Spears)
-            return "lanzas";
-        return w.Attack.m_consumeItem ? "bombas" : "tiros";
+            return Lang.T("spears", "lanzas");
+        return w.Attack.m_consumeItem ? Lang.T("bombs", "bombas") : Lang.T("shots", "tiros");
     }
 }
