@@ -1,6 +1,6 @@
 # BallisticLock
 
-A client-side Valheim mod that locks onto a creature and aims your ranged shots so they land on it. You still draw and release the bow yourself. The mod only picks the angle.
+Lock onto a creature and your arrows, spears, bombs and staff shots land on it. You still draw and release yourself; the mod only picks the angle.
 
 ## What it does
 
@@ -31,41 +31,17 @@ The lock range follows the weapon in your hands. It's the distance a full-draw s
 
 Fog, darkness and Mistlands mist shorten it further.
 
-## How the aim works
+## How accurate is it
 
-The solver uses the same physics as the game (`Attack.FireProjectileBurst`, `Projectile.FixedUpdate`):
-
-- weapon speed plus ammo speed, scaled by the draw curve
-- gravity and quadratic drag, stepped at the game's fixed timestep
-- the weapon's `m_launchAngle`, pre-compensated
-
-Weak spots are ranked with the game's own damage code: weapon plus ammo damage goes through `HitData.ApplyResistance` with the body's and each spot's modifiers, the same way `Character.ApplyDamage` handles a hit.
-
-The solver picks the flattest arc that hits. It doesn't correct for the random spread the game adds to every shot, so a basic bow still misses by up to 1 m at 57 m.
-
-## For mod authors
-
-`BallisticLock.LockApi` locks a target without the Z key, so a script or an AI agent gets the same aim and lead as the player. It uses only BCL types, so bind it by reflection. Call it on the main thread.
-
-- `string Lock(long userId, uint id)` locks the creature with that ZDOID. Returns null, or the reason it was refused (`not_in_game`, `no creature with that id loaded`, `not a valid target`).
-- `void Release()` drops the lock.
-- `string State()` returns JSON: `locked`, `byApi`, `target` (`id` as `userID:id`, `prefab`, `name`, `x`, `y`, `z`, `distance`) or null, `inRange`, `blocked` and `weakSpot`. `inRange` and `blocked` describe the shot in hand and are null without a lock or without a weapon and ammo.
-
-An API lock holds until `Release()`, the target dies or unloads, or the player presses the lock key, which gives control back to the player. Range and line of sight don't break it.
+It uses the game's own physics (speed, gravity, drag) and leads moving targets. It can't remove the random spread the game adds to every shot, so a basic bow still misses by up to 1 m at 57 m.
 
 ## Install
 
-Requires [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/).
-
-```sh
-dotnet build src/BallisticLock -c Release -p:Deploy=true
-```
-
-This builds against your local game install and copies `BallisticLock.dll` to `BepInEx/plugins`. If Valheim isn't at the default Steam path, pass `-p:ValheimDir=/path/to/Valheim`. Close the game first: Valheim loads the DLL at startup.
+Only you need it, nothing on the server. Needs [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/). Put `BallisticLock.dll` in `BepInEx/plugins`.
 
 ## Configuration
 
-The mod writes its config on first launch to `BepInEx/config/rkmax.ballisticlock.cfg`. The mod reloads it when you press the lock key, so you can edit it while the game runs.
+`BepInEx/config/rkmax.ballisticlock.cfg`. The mod reads it again each time you press the lock key, so you can edit it while you play.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -85,17 +61,25 @@ The mod writes its config on first launch to `BepInEx/config/rkmax.ballisticlock
 | `ShowMarker` / `ShowShotInfo` | true | Reticle and shot text |
 | `ShowEdgeArrow` | true | Arrow at the screen edge toward an off screen target, with the distance |
 | `ShowTrajectory` | true | Flight path line and bomb blast ring while aiming |
-| `DebugLog` | false | Logs every aimed shot: speed, draw, elevation and flight time |
 
 Pressing the lock key on a creature that isn't in `Targets` shows its prefab name, ready to copy into the list.
 
-## Development
+## For mod authors
+
+`BallisticLock.LockApi` locks a target without the Z key, so a script or an AI agent gets the same aim and lead as the player. It uses only BCL types, so bind it by reflection. Call it on the main thread.
+
+- `string Lock(long userId, uint id)` locks the creature with that ZDOID. Returns null, or the reason it was refused (`not_in_game`, `no creature with that id loaded`, `not a valid target`).
+- `void Release()` drops the lock.
+- `string State()` returns JSON: `locked`, `byApi`, `target` (`id` as `userID:id`, `prefab`, `name`, `x`, `y`, `z`, `distance`) or null, `inRange`, `blocked` and `weakSpot`. `inRange` and `blocked` describe the shot in hand and are null without a lock or without a weapon and ammo.
+
+An API lock holds until `Release()`, the target dies or unloads, or the player presses the lock key, which gives control back to the player. Range and line of sight don't break it.
+
+## Build
 
 ```sh
+dotnet build src/BallisticLock -c Release -p:Deploy=true   # close the game first
 dotnet test tests/BallisticLock.Tests
 ```
-
-The tests cover the code that runs without Unity: the solver, reach and draw math, flight paths, target switching, weak spot ranking and the shots-to-kill estimate. Every shot test flies the projectile through the game's integrator and checks that it passes within 5 cm of the target.
 
 ## Credits
 
