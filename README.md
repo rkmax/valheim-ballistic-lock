@@ -86,6 +86,10 @@ dotnet build src/BallisticLock -c Release -p:Deploy=true   # close the game firs
 dotnet test tests/BallisticLock.Tests
 ```
 
+## More mods
+
+Part of [NO fun mods](https://rkmax.github.io/valheim-no-fun-mods/), the index of my Valheim mods: each one removes something the game makes you suffer.
+
 ## Credits
 
 Inspired by [TargetLockOn](https://thunderstore.io/c/valheim/p/VKTR/TargetLockOn/) by VKTR: the lock-on, relocking after a kill, the target health bar and the trajectory line. The code is new, written against Valheim's own code; none of it comes from that mod.
