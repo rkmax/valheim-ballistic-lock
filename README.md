@@ -37,7 +37,12 @@ It uses the game's own physics (speed, gravity, drag) and leads moving targets. 
 
 ## Install
 
-Only you need it, nothing on the server. Needs [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/). Put `BallisticLock.dll` in `BepInEx/plugins`.
+Only you need it, nothing on the server. Needs [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/).
+
+Download `BallisticLock-<version>.zip` from [Releases](../../releases), then:
+
+- **r2modman / Thunderstore Mod Manager:** Settings > Import local mod, pick the zip.
+- **Manual:** copy `plugins/BallisticLock.dll` from the zip into `BepInEx/plugins` of your Valheim folder.
 
 ## Configuration
 
