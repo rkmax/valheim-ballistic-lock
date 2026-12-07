@@ -96,3 +96,7 @@ dotnet test tests/BallisticLock.Tests
 ```
 
 The tests cover the code that runs without Unity: the solver, reach and draw math, flight paths, target switching, weak spot ranking and the shots-to-kill estimate. Every shot test flies the projectile through the game's integrator and checks that it passes within 5 cm of the target.
+
+## Credits
+
+Inspired by [TargetLockOn](https://thunderstore.io/c/valheim/p/VKTR/TargetLockOn/) by VKTR: the lock-on, relocking after a kill, the target health bar and the trajectory line. The code is new, written against Valheim's own code; none of it comes from that mod.
