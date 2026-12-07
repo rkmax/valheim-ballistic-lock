@@ -84,3 +84,7 @@ dotnet test tests/BallisticLock.Tests
 ## Credits
 
 Inspired by [TargetLockOn](https://thunderstore.io/c/valheim/p/VKTR/TargetLockOn/) by VKTR: the lock-on, relocking after a kill, the target health bar and the trajectory line. The code is new, written against Valheim's own code; none of it comes from that mod.
+
+## License
+
+[MIT](LICENSE)
