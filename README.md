@@ -86,6 +86,8 @@ dotnet build src/BallisticLock -c Release -p:Deploy=true   # close the game firs
 dotnet test tests/BallisticLock.Tests
 ```
 
+Valheim installed somewhere else: add `-p:ValheimDir=<path to Valheim>`. `scripts/package.sh` needs bash (Linux, macOS or WSL).
+
 ## More mods
 
 Part of [NO fun mods](https://rkmax.github.io/valheim-no-fun-mods/), the index of my Valheim mods: each one removes something the game makes you suffer.
